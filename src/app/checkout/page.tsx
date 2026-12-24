@@ -40,7 +40,7 @@ const inputClass =
 
 export default function CheckoutPage() {
     const mounted = useHasMounted();
-    const { items, getTotalPrice, clearCart } = useCartStore();
+    const { items, getTotalPrice } = useCartStore();
     const [step, setStep] = useState<Step>('shipping');
     const [loading, setLoading] = useState(false);
     const [orderNumber, setOrderNumber] = useState('');
@@ -73,11 +73,27 @@ export default function CheckoutPage() {
 
     const handlePaymentSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const submittedItems = items.map((item) => ({
+            id: item.product.id,
+            quantity: item.quantity,
+        }));
         setLoading(true);
         await new Promise((r) => setTimeout(r, 900));
+        const latestItems = useCartStore.getState().items;
+        const removeItem = useCartStore.getState().removeItem;
+        const updateQuantity = useCartStore.getState().updateQuantity;
+        for (const submitted of submittedItems) {
+            const current = latestItems.find((item) => item.product.id === submitted.id);
+            if (!current) continue;
+            const remaining = current.quantity - submitted.quantity;
+            if (remaining <= 0) {
+                removeItem(submitted.id);
+            } else {
+                updateQuantity(submitted.id, remaining);
+            }
+        }
         setOrderNumber(`CC-${Math.random().toString(36).substring(2, 8).toUpperCase()}`);
         setLoading(false);
-        clearCart();
         setStep('confirmation');
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
