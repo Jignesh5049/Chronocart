@@ -199,7 +199,7 @@ function LayerArt({ id }: { id: string }) {
                 <svg viewBox="0 0 240 240" className="w-full h-full">
                     <circle cx="120" cy="120" r="104" fill="#181f28" stroke="#c9a55c" strokeWidth="8" />
                     <circle cx="120" cy="120" r="88" fill="none" stroke="#c9a55c" strokeWidth="1" strokeDasharray="3 5" opacity="0.65" />
-                    <g className="animate-slow-spin">
+                    <g className="animate-slow-spin" style={{ transformOrigin: '120px 120px' }}>
                         <path d="M120 120 L198 120 A78 78 0 0 1 120 198 Z" fill="rgba(201,165,92,0.55)" stroke="#eed69e" strokeWidth="1.5" />
                     </g>
                     <circle cx="120" cy="120" r="10" fill="#c9a55c" />
@@ -219,11 +219,15 @@ export default function CalibreLab() {
         offset: ['start end', 'end start'],
     });
 
+    const getExplosionFromScroll = (progress: number) => {
+        // Peak separation when the section sits near the center of the viewport
+        const curve = Math.max(0, Math.min(1, 1 - Math.abs(progress - 0.5) * 2.4));
+        return 0.18 + curve * 0.82;
+    };
+
     useMotionValueEvent(scrollYProgress, 'change', (latest) => {
         if (manualOverride) return;
-        // Peak separation when the section sits near the center of the viewport
-        const curve = Math.max(0, Math.min(1, 1 - Math.abs(latest - 0.5) * 2.4));
-        setExplosion(0.18 + curve * 0.82);
+        setExplosion(getExplosionFromScroll(latest));
     });
 
     const activeLayer = LAYERS.find((l) => l.id === selectedId) ?? LAYERS[3];
@@ -269,7 +273,10 @@ export default function CalibreLab() {
                         {manualOverride && (
                             <button
                                 type="button"
-                                onClick={() => setManualOverride(false)}
+                                onClick={() => {
+                                    setManualOverride(false);
+                                    setExplosion(getExplosionFromScroll(scrollYProgress.get()));
+                                }}
                                 className="font-mono text-[10px] tracking-[0.2em] uppercase text-luxury-cream/45 hover:text-luxury-gold transition-colors"
                             >
                                 Re-link to scroll
@@ -300,7 +307,7 @@ export default function CalibreLab() {
                                             opacity: isActive ? 1 : 0.62,
                                         }}
                                         transition={{ type: 'spring', stiffness: 180, damping: 24 }}
-                                        className={`absolute inset-0 rounded-full focus:outline-none ${
+                                        className={`absolute inset-0 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold focus-visible:ring-offset-4 focus-visible:ring-offset-[#070a0e] ${
                                             isActive ? 'drop-shadow-[0_0_24px_rgba(201,165,92,0.4)]' : ''
                                         }`}
                                         style={{ transform: `translateZ(${z}px)` }}

@@ -10,9 +10,11 @@ export function useEscapementAudio() {
     const [enabled, setEnabled] = useState(false);
     const ctxRef = useRef<AudioContext | null>(null);
     const timerRef = useRef<number | null>(null);
+    const pendingRef = useRef(false);
     const beatRef = useRef(0);
 
     const stop = useCallback(() => {
+        pendingRef.current = false;
         if (timerRef.current !== null) {
             window.clearInterval(timerRef.current);
             timerRef.current = null;
@@ -67,33 +69,50 @@ export function useEscapementAudio() {
             stop();
             return;
         }
+        if (pendingRef.current) return;
 
-        const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const AudioCtx =
+            window.AudioContext ||
+            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (!AudioCtx) return;
 
         if (!ctxRef.current) {
             ctxRef.current = new AudioCtx();
         }
         const ctx = ctxRef.current;
+
+        const start = () => {
+            if (ctxRef.current !== ctx || !pendingRef.current) return;
+            pendingRef.current = false;
+            if (timerRef.current !== null) window.clearInterval(timerRef.current);
+            triggerBeat(ctx, true);
+            beatRef.current = 1;
+            // 28,800 vibrations/hour = 8 beats/sec = 125ms interval
+            timerRef.current = window.setInterval(() => {
+                if (!ctxRef.current || ctxRef.current.state !== 'running') return;
+                triggerBeat(ctxRef.current, beatRef.current % 2 === 0);
+                beatRef.current += 1;
+            }, 125);
+            setEnabled(true);
+        };
+
+        pendingRef.current = true;
         if (ctx.state === 'suspended') {
-            ctx.resume().catch(() => {});
+            ctx.resume().then(start, () => {
+                pendingRef.current = false;
+            });
+        } else {
+            start();
         }
-
-        triggerBeat(ctx, true);
-        beatRef.current = 1;
-        // 28,800 vibrations/hour = 8 beats/sec = 125ms interval
-        timerRef.current = window.setInterval(() => {
-            if (!ctxRef.current || ctxRef.current.state !== 'running') return;
-            triggerBeat(ctxRef.current, beatRef.current % 2 === 0);
-            beatRef.current += 1;
-        }, 125);
-
-        setEnabled(true);
     }, [enabled, stop, triggerBeat]);
 
     useEffect(() => {
         return () => {
-            if (timerRef.current !== null) window.clearInterval(timerRef.current);
+            pendingRef.current = false;
+            if (timerRef.current !== null) {
+                window.clearInterval(timerRef.current);
+                timerRef.current = null;
+            }
             if (ctxRef.current) {
                 ctxRef.current.close().catch(() => {});
                 ctxRef.current = null;
