@@ -1,25 +1,25 @@
 import type { Metadata } from 'next';
 import HeroSection from '@/components/home/HeroSection';
+import CalibreLab from '@/components/home/CalibreLab';
+import BespokeAtelier from '@/components/home/BespokeAtelier';
 import FeaturedCollection from '@/components/home/FeaturedCollection';
-import BrandStory from '@/components/home/BrandStory';
 import ScrollShowcase from '@/components/home/ScrollShowcase';
-import CraftsmanshipSection from '@/components/home/CraftsmanshipSection';
 import Testimonials from '@/components/home/Testimonials';
 
 export const metadata: Metadata = {
-    title: 'ChronoCart — Haute Horlogerie',
+    title: 'ChronoCart — Interactive Haute Horlogerie',
     description:
-        'Explore mechanical Swiss watches crafted in small batches—tourbillons, perpetual calendars, and classic dress timepieces.',
+        'An interactive luxury watch portfolio featuring a live-ticking flying tourbillon with Super-LumiNova mode, synthesized escapement audio, exploded-view calibre anatomy, and a bespoke configurator.',
 };
 
 export default function HomePage() {
     return (
         <>
             <HeroSection />
+            <CalibreLab />
+            <BespokeAtelier />
             <FeaturedCollection />
-            <BrandStory />
             <ScrollShowcase />
-            <CraftsmanshipSection />
             <Testimonials />
         </>
     );

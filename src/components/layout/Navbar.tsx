@@ -24,8 +24,8 @@ const navLinks = [
             { label: 'Limited Editions', href: '/shop?category=limited' },
         ],
     },
-    { label: 'About', href: '/about' },
-    { label: 'Contact', href: '/contact' },
+    { label: 'Calibre Lab', href: '/#calibre' },
+    { label: 'Atelier', href: '/#atelier' },
 ];
 
 export default function Navbar() {
@@ -84,25 +84,26 @@ export default function Navbar() {
         setSearchQuery('');
     };
 
-    const isTransparentHero = pathname === '/about' && !scrolled;
-    const textColor = isTransparentHero ? 'text-white' : 'text-luxury-navy';
-    const iconHover = isTransparentHero ? 'hover:bg-white/10 text-white' : 'hover:bg-luxury-navy/5 text-luxury-navy';
+    const isDarkHeader = pathname === '/' && !scrolled;
+    const textColor = isDarkHeader ? 'text-luxury-cream' : 'text-luxury-navy';
+    const iconHover = isDarkHeader
+        ? 'hover:bg-white/10 text-luxury-cream'
+        : 'hover:bg-luxury-navy/5 text-luxury-navy';
 
     return (
         <>
             <header
                 className={cn(
                     'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-                    scrolled || !isTransparentHero
-                        ? 'bg-luxury-cream/95 backdrop-blur-md border-b border-luxury-beige/80'
-                        : 'bg-transparent',
-                    scrolled && 'shadow-luxury'
+                    isDarkHeader
+                        ? 'bg-transparent border-b border-white/5'
+                        : 'bg-luxury-cream/95 backdrop-blur-md border-b border-luxury-beige/80 shadow-luxury'
                 )}
             >
                 <div className="max-w-screen-xl mx-auto px-6 lg:px-12">
                     <div className="flex items-center justify-between h-20">
                         <Link href="/" className="flex items-center gap-3 group">
-                            <BrandMark handColor={isTransparentHero ? '#ffffff' : '#0d131a'} />
+                            <BrandMark handColor={isDarkHeader ? '#f7f5f0' : '#0d131a'} />
                             <span className={cn('font-serif text-lg tracking-[0.25em] uppercase transition-colors', textColor)}>
                                 ChronoCart
                             </span>

@@ -1,14 +1,16 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { products } from '@/data/products';
 import { formatPrice } from '@/lib/utils';
 import { ArrowRight } from 'lucide-react';
+import BrandMark from '@/components/ui/BrandMark';
 
 export default function ScrollShowcase() {
     const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
     const scroll = (direction: 'left' | 'right') => {
         scrollContainerRef.current?.scrollBy({
@@ -71,14 +73,26 @@ export default function ScrollShowcase() {
                         className="group flex-shrink-0 w-72 sm:w-80 snap-start"
                     >
                         <div className="relative aspect-[3/4] rounded-2xl overflow-hidden bg-luxury-charcoal border border-luxury-slate">
-                            <Image
-                                src={product.images[0]}
-                                alt={product.name}
-                                fill
-                                className="object-cover transition-transform duration-700 group-hover:scale-105"
-                                sizes="320px"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-luxury-navy/85 via-luxury-navy/20 to-transparent" />
+                            {failedImages[product.id] ? (
+                                <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#16202b] to-[#0a0f14] p-6">
+                                    <BrandMark handColor="#f7f5f0" className="w-20 h-20 opacity-75 mb-4" />
+                                    <p className="font-mono text-[10px] tracking-[0.25em] uppercase text-luxury-gold/80">
+                                        {product.specifications.caliber}
+                                    </p>
+                                </div>
+                            ) : (
+                                <Image
+                                    src={product.images[0]}
+                                    alt={product.name}
+                                    fill
+                                    onError={() =>
+                                        setFailedImages((prev) => ({ ...prev, [product.id]: true }))
+                                    }
+                                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                                    sizes="320px"
+                                />
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-luxury-navy/90 via-luxury-navy/20 to-transparent" />
 
                             {product.badge && (
                                 <span className="absolute top-4 left-4 bg-luxury-navy/85 backdrop-blur-sm border border-luxury-gold/40 text-luxury-gold font-sans text-[9px] tracking-[0.2em] uppercase px-3 py-1 rounded-full">
