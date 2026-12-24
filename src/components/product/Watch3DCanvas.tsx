@@ -13,170 +13,104 @@ function WatchModel({ accentColor }: { accentColor: string }) {
 
     useFrame(() => {
         const now = new Date();
-        const ms = now.getMilliseconds() / 1000;
-        const s = now.getSeconds() + ms;
+        const s = now.getSeconds() + now.getMilliseconds() / 1000;
         const m = now.getMinutes() + s / 60;
         const h = (now.getHours() % 12) + m / 60;
 
-        if (secondHandRef.current) {
-            secondHandRef.current.rotation.y = -(s / 60) * Math.PI * 2;
-        }
-        if (minuteHandRef.current) {
-            minuteHandRef.current.rotation.y = -(m / 60) * Math.PI * 2;
-        }
-        if (hourHandRef.current) {
-            hourHandRef.current.rotation.y = -(h / 12) * Math.PI * 2;
-        }
+        if (secondHandRef.current) secondHandRef.current.rotation.y = -(s / 60) * Math.PI * 2;
+        if (minuteHandRef.current) minuteHandRef.current.rotation.y = -(m / 60) * Math.PI * 2;
+        if (hourHandRef.current) hourHandRef.current.rotation.y = -(h / 12) * Math.PI * 2;
     });
 
-    const goldMat = {
-        color: '#c9a96e',
-        metalness: 0.88,
-        roughness: 0.12,
-    };
-    const caseMat = {
-        color: '#d4aa70',
-        metalness: 0.9,
-        roughness: 0.1,
-    };
+    const goldMat = { color: '#c9a55c', metalness: 0.88, roughness: 0.14 };
+    const caseMat = { color: '#d4b26a', metalness: 0.9, roughness: 0.12 };
 
     return (
         <group ref={groupRef} rotation={[0.15, 0, 0]}>
-            {/* === WATCH CASE === */}
             <mesh castShadow receiveShadow>
                 <cylinderGeometry args={[1.42, 1.42, 0.46, 72]} />
                 <meshStandardMaterial {...caseMat} />
             </mesh>
 
-            {/* Case side chamfer (top ring) */}
             <mesh position={[0, 0.24, 0]}>
                 <torusGeometry args={[1.42, 0.04, 16, 72]} />
-                <meshStandardMaterial color="#e8c878" metalness={0.95} roughness={0.05} />
+                <meshStandardMaterial color="#e0c37e" metalness={0.95} roughness={0.08} />
             </mesh>
-            {/* Case side chamfer (bottom ring) */}
             <mesh position={[0, -0.24, 0]}>
                 <torusGeometry args={[1.42, 0.04, 16, 72]} />
-                <meshStandardMaterial color="#e8c878" metalness={0.95} roughness={0.05} />
+                <meshStandardMaterial color="#e0c37e" metalness={0.95} roughness={0.08} />
             </mesh>
 
-            {/* === BEZEL === */}
             <mesh position={[0, 0.26, 0]}>
                 <torusGeometry args={[1.38, 0.1, 16, 72]} />
-                <meshStandardMaterial color="#f0d490" metalness={0.92} roughness={0.08} />
+                <meshStandardMaterial color="#dfc27a" metalness={0.92} roughness={0.1} />
             </mesh>
 
-            {/* === DIAL FACE === */}
             <mesh position={[0, 0.235, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <circleGeometry args={[1.28, 72]} />
-                <meshStandardMaterial color="#fffff8" roughness={0.25} metalness={0.05} />
+                <meshStandardMaterial color="#f7f5f0" roughness={0.28} metalness={0.05} />
             </mesh>
 
-            {/* Dial texture ring */}
             <mesh position={[0, 0.237, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[1.1, 1.27, 72]} />
-                <meshStandardMaterial color="#f5f0e0" roughness={0.3} />
+                <meshStandardMaterial color="#eae4d8" roughness={0.32} />
             </mesh>
 
-            {/* === HOUR MARKERS === */}
             {Array.from({ length: 12 }).map((_, i) => {
                 const angle = (i * 30 * Math.PI) / 180;
                 const isMain = i % 3 === 0;
                 const r = 1.15;
-                const x = Math.sin(angle) * r;
-                const z = -Math.cos(angle) * r;
                 return (
                     <mesh
                         key={i}
-                        position={[x, 0.245, z]}
+                        position={[Math.sin(angle) * r, 0.245, -Math.cos(angle) * r]}
                         rotation={[Math.PI / 2, 0, -angle]}
                     >
                         <boxGeometry args={[isMain ? 0.04 : 0.025, isMain ? 0.18 : 0.1, 0.008]} />
-                        <meshStandardMaterial color="#1a0f0f" roughness={0.4} />
+                        <meshStandardMaterial color="#0d131a" roughness={0.35} />
                     </mesh>
                 );
             })}
 
-            {/* === BRAND TEXT - simulated with thin bar === */}
-            <mesh position={[0, 0.242, -0.35]}>
-                <boxGeometry args={[0.55, 0.007, 0.02]} />
-                <meshStandardMaterial color="#1a0f0f" roughness={0.5} opacity={0.7} transparent />
-            </mesh>
-            <mesh position={[0, 0.242, -0.45]}>
-                <boxGeometry args={[0.3, 0.005, 0.015]} />
-                <meshStandardMaterial color="#1a0f0f" roughness={0.5} opacity={0.4} transparent />
-            </mesh>
-
-            {/* === CHRONOGRAPH SUB-DIALS === */}
-            {/* 9 o'clock sub-dial */}
             <mesh position={[-0.62, 0.24, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[0.17, 0.22, 36]} />
-                <meshStandardMaterial color={accentColor} opacity={0.2} transparent roughness={0.4} />
+                <meshStandardMaterial color={accentColor} opacity={0.35} transparent roughness={0.35} />
             </mesh>
-            <mesh position={[-0.62, 0.241, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <circleGeometry args={[0.17, 36]} />
-                <meshStandardMaterial color={accentColor} opacity={0.08} transparent roughness={0.5} />
-            </mesh>
-
-            {/* 3 o'clock sub-dial */}
             <mesh position={[0.62, 0.24, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry args={[0.17, 0.22, 36]} />
-                <meshStandardMaterial color="#d5f3d8" opacity={0.25} transparent roughness={0.4} />
-            </mesh>
-            <mesh position={[0.62, 0.241, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                <circleGeometry args={[0.17, 36]} />
-                <meshStandardMaterial color="#d5f3d8" opacity={0.08} transparent roughness={0.5} />
+                <meshStandardMaterial color="#0d131a" opacity={0.25} transparent roughness={0.35} />
             </mesh>
 
-            {/* === WATCH HANDS === */}
-            {/* Hour hand */}
-            <group ref={hourHandRef} position={[0, 0, 0]}>
+            <group ref={hourHandRef}>
                 <mesh position={[0, 0.255, -0.28]} rotation={[Math.PI / 2, 0, 0]}>
                     <boxGeometry args={[0.07, 0.56, 0.01]} />
-                    <meshStandardMaterial color="#2d2020" roughness={0.3} metalness={0.2} />
-                </mesh>
-                <mesh position={[0, 0.255, 0.1]} rotation={[Math.PI / 2, 0, 0]}>
-                    <boxGeometry args={[0.07, 0.2, 0.01]} />
-                    <meshStandardMaterial color="#2d2020" roughness={0.3} opacity={0.4} transparent />
+                    <meshStandardMaterial color="#0d131a" roughness={0.28} metalness={0.25} />
                 </mesh>
             </group>
 
-            {/* Minute hand */}
-            <group ref={minuteHandRef} position={[0, 0, 0]}>
+            <group ref={minuteHandRef}>
                 <mesh position={[0, 0.262, -0.42]} rotation={[Math.PI / 2, 0, 0]}>
                     <boxGeometry args={[0.05, 0.84, 0.01]} />
-                    <meshStandardMaterial color="#1a0f0f" roughness={0.25} metalness={0.25} />
-                </mesh>
-                <mesh position={[0, 0.262, 0.14]} rotation={[Math.PI / 2, 0, 0]}>
-                    <boxGeometry args={[0.05, 0.28, 0.01]} />
-                    <meshStandardMaterial color="#1a0f0f" roughness={0.25} opacity={0.35} transparent />
+                    <meshStandardMaterial color="#0d131a" roughness={0.25} metalness={0.3} />
                 </mesh>
             </group>
 
-            {/* Second hand */}
-            <group ref={secondHandRef} position={[0, 0, 0]}>
-                {/* Long tail */}
+            <group ref={secondHandRef}>
                 <mesh position={[0, 0.268, -0.48]} rotation={[Math.PI / 2, 0, 0]}>
                     <boxGeometry args={[0.018, 0.96, 0.008]} />
-                    <meshStandardMaterial color={accentColor} roughness={0.2} />
+                    <meshStandardMaterial color={accentColor} roughness={0.2} metalness={0.5} />
                 </mesh>
-                {/* Short counterbalance */}
                 <mesh position={[0, 0.268, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
                     <boxGeometry args={[0.025, 0.38, 0.008]} />
-                    <meshStandardMaterial color={accentColor} roughness={0.2} />
+                    <meshStandardMaterial color={accentColor} roughness={0.2} metalness={0.5} />
                 </mesh>
             </group>
 
-            {/* === CENTER JEWEL === */}
             <mesh position={[0, 0.275, 0]}>
                 <cylinderGeometry args={[0.07, 0.07, 0.015, 32]} />
                 <meshStandardMaterial {...goldMat} />
             </mesh>
-            <mesh position={[0, 0.283, 0]}>
-                <cylinderGeometry args={[0.04, 0.04, 0.01, 32]} />
-                <meshStandardMaterial color="#f5e4aa" metalness={0.95} roughness={0.05} />
-            </mesh>
 
-            {/* === SAPPHIRE CRYSTAL (glass) === */}
             <mesh position={[0, 0.26, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                 <circleGeometry args={[1.28, 72]} />
                 <meshPhysicalMaterial
@@ -191,66 +125,42 @@ function WatchModel({ accentColor }: { accentColor: string }) {
                 />
             </mesh>
 
-            {/* === CROWN === */}
             <mesh position={[1.55, 0.03, 0]} rotation={[0, 0, Math.PI / 2]}>
                 <cylinderGeometry args={[0.1, 0.1, 0.3, 20]} />
                 <meshStandardMaterial {...caseMat} />
             </mesh>
-            {/* Crown knurl ring */}
             <mesh position={[1.55, 0.03, 0]} rotation={[0, 0, Math.PI / 2]}>
                 <torusGeometry args={[0.1, 0.025, 8, 20]} />
                 <meshStandardMaterial {...goldMat} />
             </mesh>
 
-            {/* === LUGS === */}
-            {/* Top-left lug */}
-            <mesh position={[-0.5, 0, -1.45]} rotation={[0, 0.2, 0]}>
-                <boxGeometry args={[0.9, 0.4, 0.18]} />
-                <meshStandardMaterial color="#b8903e" metalness={0.8} roughness={0.2} />
-            </mesh>
-            {/* Top-right lug */}
-            <mesh position={[0.5, 0, -1.45]} rotation={[0, -0.2, 0]}>
-                <boxGeometry args={[0.9, 0.4, 0.18]} />
-                <meshStandardMaterial color="#b8903e" metalness={0.8} roughness={0.2} />
-            </mesh>
-            {/* Bottom-left lug */}
-            <mesh position={[-0.5, 0, 1.45]} rotation={[0, -0.2, 0]}>
-                <boxGeometry args={[0.9, 0.4, 0.18]} />
-                <meshStandardMaterial color="#b8903e" metalness={0.8} roughness={0.2} />
-            </mesh>
-            {/* Bottom-right lug */}
-            <mesh position={[0.5, 0, 1.45]} rotation={[0, 0.2, 0]}>
-                <boxGeometry args={[0.9, 0.4, 0.18]} />
-                <meshStandardMaterial color="#b8903e" metalness={0.8} roughness={0.2} />
-            </mesh>
-
-            {/* === LEATHER STRAP === */}
-            {/* Top strap */}
-            <mesh position={[0, 0, -2.5]}>
-                <boxGeometry args={[0.85, 0.36, 2.1]} />
-                <meshStandardMaterial color="#8B3A00" roughness={0.92} />
-            </mesh>
-            {/* Top strap stitch lines */}
-            {[-0.32, 0.32].map((x) => (
-                <mesh key={x} position={[x, 0.19, -2.5]}>
-                    <boxGeometry args={[0.012, 0.002, 2.08]} />
-                    <meshStandardMaterial color="#c4843f" roughness={0.9} opacity={0.8} transparent />
+            {[
+                [-0.5, -1.45, 0.2],
+                [0.5, -1.45, -0.2],
+                [-0.5, 1.45, -0.2],
+                [0.5, 1.45, 0.2],
+            ].map(([x, z, rotY], i) => (
+                <mesh key={i} position={[x, 0, z]} rotation={[0, rotY, 0]}>
+                    <boxGeometry args={[0.9, 0.4, 0.18]} />
+                    <meshStandardMaterial color="#b89448" metalness={0.8} roughness={0.2} />
                 </mesh>
             ))}
 
-            {/* Bottom strap */}
-            <mesh position={[0, 0, 2.5]}>
-                <boxGeometry args={[0.85, 0.36, 2.1]} />
-                <meshStandardMaterial color="#8B3A00" roughness={0.92} />
-            </mesh>
-            {[-0.32, 0.32].map((x) => (
-                <mesh key={x} position={[x, 0.19, 2.5]}>
-                    <boxGeometry args={[0.012, 0.002, 2.08]} />
-                    <meshStandardMaterial color="#c4843f" roughness={0.9} opacity={0.8} transparent />
-                </mesh>
+            {[-2.5, 2.5].map((z) => (
+                <group key={z}>
+                    <mesh position={[0, 0, z]}>
+                        <boxGeometry args={[0.85, 0.36, 2.1]} />
+                        <meshStandardMaterial color="#2a211c" roughness={0.88} />
+                    </mesh>
+                    {[-0.32, 0.32].map((x) => (
+                        <mesh key={x} position={[x, 0.19, z]}>
+                            <boxGeometry args={[0.012, 0.002, 2.08]} />
+                            <meshStandardMaterial color="#8c6d2c" roughness={0.85} />
+                        </mesh>
+                    ))}
+                </group>
             ))}
 
-            {/* === BUCKLE === */}
             <mesh position={[0, 0, 3.68]} rotation={[Math.PI / 2, 0, 0]}>
                 <torusGeometry args={[0.28, 0.045, 8, 20]} />
                 <meshStandardMaterial {...goldMat} />
@@ -259,12 +169,6 @@ function WatchModel({ accentColor }: { accentColor: string }) {
                 <cylinderGeometry args={[0.035, 0.035, 0.6, 12]} />
                 <meshStandardMaterial {...goldMat} />
             </mesh>
-
-            {/* Shadow plane */}
-            <mesh position={[0, -0.68, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-                <planeGeometry args={[8, 8]} />
-                <meshStandardMaterial color="#f3c7c7" opacity={0} transparent />
-            </mesh>
         </group>
     );
 }
@@ -272,25 +176,17 @@ function WatchModel({ accentColor }: { accentColor: string }) {
 function Scene({ accentColor }: { accentColor: string }) {
     return (
         <>
-            {/* Lighting */}
-            <ambientLight intensity={0.5} />
+            <ambientLight intensity={0.55} />
             <directionalLight
                 position={[5, 8, 5]}
-                intensity={1.4}
+                intensity={1.35}
                 castShadow
-                shadow-mapSize-width={2048}
-                shadow-mapSize-height={2048}
+                shadow-mapSize-width={1024}
+                shadow-mapSize-height={1024}
             />
             <directionalLight position={[-5, 4, -3]} intensity={0.4} color="#ffffff" />
-            <pointLight position={[0, 6, 0]} intensity={0.6} color={accentColor} />
-            <pointLight position={[-4, 2, 4]} intensity={0.3} color="#d5f3d8" />
-            <spotLight
-                position={[0, 10, 2]}
-                angle={0.4}
-                penumbra={0.8}
-                intensity={0.8}
-                castShadow
-            />
+            <pointLight position={[0, 6, 0]} intensity={0.5} color="#fff7e6" />
+            <spotLight position={[0, 10, 2]} angle={0.4} penumbra={0.8} intensity={0.8} castShadow />
 
             <Suspense fallback={null}>
                 <WatchModel accentColor={accentColor} />
@@ -304,7 +200,7 @@ function Scene({ accentColor }: { accentColor: string }) {
                 maxPolarAngle={Math.PI * 0.75}
                 minPolarAngle={Math.PI * 0.1}
                 autoRotate
-                autoRotateSpeed={0.7}
+                autoRotateSpeed={0.6}
                 enableDamping
                 dampingFactor={0.05}
             />

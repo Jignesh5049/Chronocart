@@ -6,11 +6,12 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatPrice(price: number, currency = 'USD'): string {
+    const hasCents = Math.abs(price % 1) > 1e-6;
     return new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency,
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 0,
+        minimumFractionDigits: hasCents ? 2 : 0,
+        maximumFractionDigits: hasCents ? 2 : 0,
     }).format(price);
 }
 
@@ -22,58 +23,38 @@ export function formatDate(dateString: string): string {
     });
 }
 
-export function truncate(str: string, length: number): string {
-    if (str.length <= length) return str;
-    return str.slice(0, length).trim() + '…';
-}
-
-export function slugify(text: string): string {
-    return text
-        .toLowerCase()
-        .replace(/[^\w\s-]/g, '')
-        .replace(/[\s_-]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-}
-
 export function calculateDiscount(original: number, current: number): number {
     return Math.round(((original - current) / original) * 100);
 }
 
-export function generateStarArray(rating: number): (1 | 0.5 | 0)[] {
-    return Array.from({ length: 5 }, (_, i) => {
-        if (i + 1 <= Math.floor(rating)) return 1;
-        if (i < rating) return 0.5;
-        return 0;
-    }) as (1 | 0.5 | 0)[];
+export function isBespokeProduct(product: { id: string }): boolean {
+    return product.id.startsWith('bespoke-');
+}
+
+export function getProductHref(product: { id: string }): string {
+    return isBespokeProduct(product) ? '/#atelier' : `/product/${product.id}`;
+}
+
+export function getBespokeConfigSummary(product: {
+    id: string;
+    features: string[];
+    tagline: string;
+}): string | null {
+    if (!isBespokeProduct(product)) return null;
+    return product.features.length > 0 ? product.features.join(' · ') : product.tagline;
 }
 
 export const ANIMATION_VARIANTS = {
     fadeUp: {
-        hidden: { opacity: 0, y: 40 },
-        visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } },
-    },
-    fadeIn: {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1, transition: { duration: 0.8, ease: 'easeOut' } },
-    },
-    scaleIn: {
-        hidden: { opacity: 0, scale: 0.92 },
-        visible: { opacity: 1, scale: 1, transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] } },
-    },
-    slideLeft: {
-        hidden: { opacity: 0, x: -40 },
-        visible: { opacity: 1, x: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } },
-    },
-    slideRight: {
-        hidden: { opacity: 0, x: 40 },
-        visible: { opacity: 1, x: 0, transition: { duration: 0.8, ease: [0.16, 1, 0.3, 1] } },
+        hidden: { opacity: 0, y: 28 },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: [0.16, 1, 0.3, 1] } },
     },
     container: {
         hidden: {},
         visible: {
             transition: {
-                staggerChildren: 0.12,
-                delayChildren: 0.1,
+                staggerChildren: 0.1,
+                delayChildren: 0.05,
             },
         },
     },

@@ -151,10 +151,10 @@ export const products: Product[] = [
         longDescription:
             'The Grand Héritage is a love letter to classical watchmaking. Its case, measuring a whisper-thin 7.8mm, is fashioned from polished stainless steel and shaped across 14 separate operations to create its distinctive profile. The silver guilloché dial, crafted using a 19th-century rose engine still operational in our atelier, produces the unique crosshatch pattern that distinguishes this timepiece. The Breguet-style hands and applied hour markers are individually hand-polished before assembly.',
         images: [
-            'https://images.unsplash.com/photo-1585386959984-a4155224a1ad?w=800&q=80',
             'https://images.unsplash.com/photo-1509048191080-d2984bad6ae5?w=800&q=80',
             'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800&q=80',
             'https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800&q=80',
+            'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=80',
         ],
         category: 'classic',
         features: [
@@ -243,7 +243,7 @@ export const products: Product[] = [
         tagline: 'A transparent window into mechanical beauty',
         price: 19200,
         description:
-            'Every bridge, every gear train, every jewel is on display. The Skeleton Royale is open-worked watch watchmaking at its most theatrical.',
+            'Every bridge, every gear train, every jewel is on display. The Skeleton Royale is open-worked watchmaking at its most theatrical.',
         longDescription:
             'The Skeleton Royale began life as a conventional movement and was then transformed through months of meticulous open-working. Each bridge and plate was carved, beveled, anglé, and polished individually by hand — a process that reduces the movement\'s metal by 62% while simultaneously increasing its visual complexity fourfold. The result: a mechanical theater where the ballet of gears and springs unfolds in real time. The bridges are black-rhodium plated, creating a dramatic contrast against the rhodium-finished wheels. The case sides feature a coin-edge decoration, each facet individually hand-polished.',
         images: [
@@ -297,7 +297,7 @@ export const products: Product[] = [
         images: [
             'https://images.unsplash.com/photo-1594534475808-b18fc33b045e?w=800&q=80',
             'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800&q=80',
-            'https://images.unsplash.com/photo-1585386959984-a4155224a1ad?w=800&q=80',
+            'https://images.unsplash.com/photo-1509048191080-d2984bad6ae5?w=800&q=80',
             'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=80',
         ],
         category: 'womens',
@@ -343,7 +343,7 @@ export const products: Product[] = [
         longDescription:
             'The Phantom GMT was born in the stratosphere. Designed in collaboration with international pilots and luxury business travellers, its quick-set GMT complication enables instant local time adjustment without stopping the minutes hand. The case is constructed from 904L steel — the same alloy used in aerospace applications — and coated in a PVD black DLC surface that maintains its finish after years of demanding use. The matte black dial with contrasting burnt-orange accents makes the dual time zone instantly legible in any light condition.',
         images: [
-            'https://images.unsplash.com/photo-1559818488-c0ce1e7fcdc5?w=800&q=80',
+            'https://images.unsplash.com/photo-1614164185128-e4ec99c436d7?w=800&q=80',
             'https://images.unsplash.com/photo-1547996160-81dfa63595aa?w=800&q=80',
             'https://images.unsplash.com/photo-1508057198894-247b23fe5ade?w=800&q=80',
             'https://images.unsplash.com/photo-1523170335258-f5ed11844a49?w=800&q=80',

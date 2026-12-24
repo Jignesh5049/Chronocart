@@ -2,30 +2,36 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ShoppingBag, Heart, User, Menu, X, Search, ChevronDown } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
 import { useWishlistStore } from '@/store/wishlistStore';
+import { useHasMounted } from '@/hooks/useHasMounted';
 import { cn } from '@/lib/utils';
+import BrandMark from '@/components/ui/BrandMark';
 
 const navLinks = [
     {
-        label: 'Collections', href: '/shop', children: [
+        label: 'Collections',
+        href: '/shop',
+        children: [
             { label: 'All Watches', href: '/shop' },
             { label: "Men's Watches", href: '/shop?category=mens' },
             { label: "Women's Watches", href: '/shop?category=womens' },
             { label: 'Sport Collection', href: '/shop?category=sport' },
             { label: 'Classic Timepieces', href: '/shop?category=classic' },
             { label: 'Limited Editions', href: '/shop?category=limited' },
-        ]
+        ],
     },
-    { label: 'About', href: '/about' },
-    { label: 'Contact', href: '/contact' },
+    { label: 'Calibre Lab', href: '/#calibre' },
+    { label: 'Atelier', href: '/#atelier' },
 ];
 
 export default function Navbar() {
     const pathname = usePathname();
+    const router = useRouter();
+    const mounted = useHasMounted();
     const [scrolled, setScrolled] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const [openDropdown, setOpenDropdown] = useState<string | null>(null);
@@ -36,10 +42,12 @@ export default function Navbar() {
     const openCart = useCartStore((s) => s.openCart);
     const searchRef = useRef<HTMLInputElement>(null);
 
-    const isHome = pathname === '/';
+    const visibleCartCount = mounted ? cartCount : 0;
+    const visibleWishlistCount = mounted ? wishlistCount : 0;
 
     useEffect(() => {
-        const handleScroll = () => setScrolled(window.scrollY > 60);
+        const handleScroll = () => setScrolled(window.scrollY > 40);
+        handleScroll();
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
@@ -52,58 +60,70 @@ export default function Navbar() {
 
     useEffect(() => {
         setMobileOpen(false);
+        setOpenDropdown(null);
     }, [pathname]);
 
-    const navBg = scrolled || !isHome
-        ? 'bg-luxury-cream/95 backdrop-blur-md shadow-luxury border-b border-luxury-beige'
-        : 'bg-transparent';
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                setSearchOpen(false);
+                setMobileOpen(false);
+                setOpenDropdown(null);
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
 
-    const textColor = scrolled || !isHome ? 'text-luxury-dark' : 'text-white';
+    const handleSearchSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        const query = searchQuery.trim();
+        if (!query) return;
+        router.push(`/shop?search=${encodeURIComponent(query)}`);
+        window.dispatchEvent(new CustomEvent('chronocart:search', { detail: query }));
+        setSearchOpen(false);
+        setSearchQuery('');
+    };
+
+    const isDarkHeader = pathname === '/' && !scrolled;
+    const textColor = isDarkHeader ? 'text-luxury-cream' : 'text-luxury-navy';
+    const iconHover = isDarkHeader
+        ? 'hover:bg-white/10 text-luxury-cream'
+        : 'hover:bg-luxury-navy/5 text-luxury-navy';
 
     return (
         <>
-            <motion.nav
-                initial={{ y: -80, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            <header
                 className={cn(
-                    'fixed top-0 left-0 right-0 z-50 transition-all duration-500',
-                    navBg
+                    'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
+                    isDarkHeader
+                        ? 'bg-transparent border-b border-white/5'
+                        : 'bg-luxury-cream/95 backdrop-blur-md border-b border-luxury-beige/80 shadow-luxury'
                 )}
             >
                 <div className="max-w-screen-xl mx-auto px-6 lg:px-12">
                     <div className="flex items-center justify-between h-20">
-                        {/* Logo */}
                         <Link href="/" className="flex items-center gap-3 group">
-                            <div className="relative w-9 h-9">
-                                <svg viewBox="0 0 36 36" fill="none" className="w-full h-full">
-                                    <circle cx="18" cy="18" r="15" stroke={scrolled || !isHome ? '#d4af37' : '#d4af37'} strokeWidth="1.5" />
-                                    <circle cx="18" cy="18" r="10" stroke={scrolled || !isHome ? '#d4af37' : '#d4af37'} strokeWidth="1" opacity="0.5" />
-                                    <line x1="18" y1="18" x2="18" y2="9" stroke={scrolled || !isHome ? '#0f1419' : 'white'} strokeWidth="1.5" strokeLinecap="round" />
-                                    <line x1="18" y1="18" x2="25" y2="18" stroke={scrolled || !isHome ? '#0f1419' : 'white'} strokeWidth="1" strokeLinecap="round" />
-                                    <circle cx="18" cy="18" r="1.5" fill={scrolled || !isHome ? '#d4af37' : '#d4af37'} />
-                                </svg>
-                            </div>
-                            <span className={cn('font-serif text-lg tracking-[0.25em] uppercase transition-colors font-light', textColor)}>
+                            <BrandMark handColor={isDarkHeader ? '#f7f5f0' : '#0d131a'} />
+                            <span className={cn('font-serif text-lg tracking-[0.25em] uppercase transition-colors', textColor)}>
                                 ChronoCart
                             </span>
                         </Link>
 
-                        {/* Desktop Nav */}
-                        <nav className="hidden lg:flex items-center gap-12">
+                        <nav aria-label="Primary" className="hidden lg:flex items-center gap-12">
                             {navLinks.map((link) => (
                                 <div
                                     key={link.label}
-                                    className="relative"
+                                    className="relative py-2"
                                     onMouseEnter={() => link.children && setOpenDropdown(link.label)}
                                     onMouseLeave={() => setOpenDropdown(null)}
                                 >
                                     <Link
                                         href={link.href}
                                         className={cn(
-                                            'flex items-center gap-2 font-sans text-[11px] tracking-[0.25em] uppercase transition-colors duration-300 border-b-2 border-transparent',
+                                            'flex items-center gap-1.5 font-sans text-[11px] tracking-[0.22em] uppercase transition-colors duration-200 border-b border-transparent pb-0.5',
                                             textColor,
-                                            'hover:border-luxury-gold/50',
+                                            'hover:border-luxury-gold',
                                             pathname === link.href && 'border-luxury-gold'
                                         )}
                                     >
@@ -111,28 +131,28 @@ export default function Navbar() {
                                         {link.children && (
                                             <ChevronDown
                                                 size={12}
-                                                className={cn('transition-transform', openDropdown === link.label && 'rotate-180')}
+                                                className={cn('transition-transform duration-200', openDropdown === link.label && 'rotate-180')}
                                             />
                                         )}
                                     </Link>
 
-                                    {/* Dropdown */}
                                     {link.children && (
                                         <AnimatePresence>
                                             {openDropdown === link.label && (
                                                 <motion.div
-                                                    initial={{ opacity: 0, y: 12 }}
+                                                    initial={{ opacity: 0, y: 8 }}
                                                     animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, y: 12 }}
-                                                    transition={{ duration: 0.2 }}
-                                                    className="absolute top-full left-0 mt-6 bg-luxury-cream shadow-luxury-lg rounded-lg overflow-hidden border border-luxury-beige/50 min-w-[220px]"
+                                                    exit={{ opacity: 0, y: 8 }}
+                                                    transition={{ duration: 0.18 }}
+                                                    className="absolute top-full left-0 pt-2 min-w-[220px]"
                                                 >
-                                                    <div className="py-4">
+                                                    <div className="bg-luxury-cream shadow-luxury-lg rounded-lg overflow-hidden border border-luxury-beige py-2">
                                                         {link.children.map((child) => (
                                                             <Link
                                                                 key={child.label}
                                                                 href={child.href}
-                                                                className="block px-6 py-2.5 font-sans text-[11px] tracking-[0.15em] uppercase text-luxury-dark/70 hover:text-luxury-gold hover:bg-luxury-taupe/10 transition-all"
+                                                                onClick={() => setOpenDropdown(null)}
+                                                                className="block px-5 py-2.5 font-sans text-[11px] tracking-[0.15em] uppercase text-luxury-navy/75 hover:text-luxury-gold-dark hover:bg-luxury-beige/40 transition-colors"
                                                             >
                                                                 {child.label}
                                                             </Link>
@@ -146,126 +166,78 @@ export default function Navbar() {
                             ))}
                         </nav>
 
-                        {/* Right actions */}
-                        <div className="flex items-center gap-2">
-                            {/* Search */}
+                        <div className="flex items-center gap-1.5">
                             <button
+                                type="button"
                                 onClick={() => setSearchOpen(true)}
-                                className={cn(
-                                    'w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-300',
-                                    scrolled || !isHome
-                                        ? 'hover:bg-luxury-taupe/20 text-luxury-dark'
-                                        : 'hover:bg-white/10 text-white'
-                                )}
-                                aria-label="Search"
+                                className={cn('w-10 h-10 rounded-full flex items-center justify-center transition-colors', iconHover)}
+                                aria-label="Open search"
                             >
                                 <Search size={18} />
                             </button>
 
-                            {/* Wishlist */}
                             <Link
                                 href="/account?tab=wishlist"
-                                className={cn(
-                                    'relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-300',
-                                    scrolled || !isHome
-                                        ? 'hover:bg-luxury-taupe/20 text-luxury-dark'
-                                        : 'hover:bg-white/10 text-white'
-                                )}
+                                className={cn('relative w-10 h-10 rounded-full flex items-center justify-center transition-colors', iconHover)}
                                 aria-label="Wishlist"
                             >
                                 <Heart size={18} />
-                                {wishlistCount > 0 && (
+                                {visibleWishlistCount > 0 && (
                                     <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-luxury-gold text-luxury-navy text-[9px] font-bold rounded-full flex items-center justify-center">
-                                        {wishlistCount}
+                                        {visibleWishlistCount}
                                     </span>
                                 )}
                             </Link>
 
-                            {/* Account */}
                             <Link
                                 href="/account"
-                                className={cn(
-                                    'hidden sm:flex w-10 h-10 rounded-full items-center justify-center transition-colors duration-300',
-                                    scrolled || !isHome
-                                        ? 'hover:bg-luxury-taupe/20 text-luxury-dark'
-                                        : 'hover:bg-white/10 text-white'
-                                )}
+                                className={cn('hidden sm:flex w-10 h-10 rounded-full items-center justify-center transition-colors', iconHover)}
                                 aria-label="Account"
                             >
                                 <User size={18} />
                             </Link>
 
-                            {/* Cart */}
                             <button
+                                type="button"
                                 onClick={openCart}
-                                className={cn(
-                                    'relative w-10 h-10 rounded-full flex items-center justify-center transition-colors duration-300',
-                                    scrolled || !isHome
-                                        ? 'hover:bg-luxury-taupe/20 text-luxury-dark'
-                                        : 'hover:bg-white/10 text-white'
-                                )}
-                                aria-label="Cart"
+                                className={cn('relative w-10 h-10 rounded-full flex items-center justify-center transition-colors', iconHover)}
+                                aria-label={`Open cart (${visibleCartCount} items)`}
                             >
                                 <ShoppingBag size={18} />
-                                {cartCount > 0 && (
-                                    <motion.span
-                                        key={cartCount}
-                                        initial={{ scale: 0 }}
-                                        animate={{ scale: 1 }}
-                                        className="absolute top-1.5 right-1.5 w-4 h-4 bg-luxury-gold text-luxury-navy text-[9px] font-bold rounded-full flex items-center justify-center"
-                                    >
-                                        {cartCount}
-                                    </motion.span>
+                                {visibleCartCount > 0 && (
+                                    <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-luxury-gold text-luxury-navy text-[9px] font-bold rounded-full flex items-center justify-center">
+                                        {visibleCartCount}
+                                    </span>
                                 )}
                             </button>
 
-                            {/* Mobile menu button */}
                             <button
-                                onClick={() => setMobileOpen(!mobileOpen)}
-                                className={cn(
-                                    'lg:hidden w-10 h-10 rounded-full flex items-center justify-center ml-1 transition-colors',
-                                    scrolled || !isHome
-                                        ? 'hover:bg-luxury-taupe/20 text-luxury-dark'
-                                        : 'hover:bg-white/10 text-white'
-                                )}
-                                aria-label="Toggle menu"
+                                type="button"
+                                onClick={() => setMobileOpen((prev) => !prev)}
+                                className={cn('lg:hidden w-10 h-10 rounded-full flex items-center justify-center ml-1 transition-colors', iconHover)}
+                                aria-label={mobileOpen ? 'Close menu' : 'Open menu'}
+                                aria-expanded={mobileOpen}
                             >
-                                <AnimatePresence mode="wait">
-                                    {mobileOpen ? (
-                                        <motion.div key="x" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}>
-                                            <X size={20} />
-                                        </motion.div>
-                                    ) : (
-                                        <motion.div key="menu" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }}>
-                                            <Menu size={20} />
-                                        </motion.div>
-                                    )}
-                                </AnimatePresence>
+                                {mobileOpen ? <X size={20} /> : <Menu size={20} />}
                             </button>
                         </div>
                     </div>
                 </div>
-            </motion.nav>
+            </header>
 
-            {/* Mobile Menu */}
             <AnimatePresence>
                 {mobileOpen && (
                     <motion.div
                         initial={{ opacity: 0, x: '100%' }}
                         animate={{ opacity: 1, x: 0 }}
                         exit={{ opacity: 0, x: '100%' }}
-                        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                        className="fixed inset-0 z-40 bg-luxury-charcoal flex flex-col lg:hidden"
+                        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                        className="fixed inset-0 z-40 bg-luxury-navy flex flex-col lg:hidden"
                     >
                         <div className="h-20" />
-                        <div className="flex-1 flex flex-col justify-center px-10 py-12 space-y-8">
-                            {navLinks.map((link, i) => (
-                                <motion.div
-                                    key={link.label}
-                                    initial={{ opacity: 0, x: 30 }}
-                                    animate={{ opacity: 1, x: 0 }}
-                                    transition={{ delay: 0.1 + i * 0.08, duration: 0.5 }}
-                                >
+                        <nav aria-label="Mobile" className="flex-1 flex flex-col justify-center px-10 py-12 space-y-8">
+                            {navLinks.map((link) => (
+                                <div key={link.label}>
                                     <Link
                                         href={link.href}
                                         className="font-serif text-4xl text-luxury-cream hover:text-luxury-gold transition-colors"
@@ -274,12 +246,12 @@ export default function Navbar() {
                                         {link.label}
                                     </Link>
                                     {link.children && (
-                                        <div className="mt-3 ml-4 space-y-2">
+                                        <div className="mt-3 ml-1 space-y-2.5">
                                             {link.children.slice(1).map((child) => (
                                                 <Link
                                                     key={child.label}
                                                     href={child.href}
-                                                    className="block font-sans text-sm text-luxury-cream/50 hover:text-luxury-gold transition-colors tracking-widest uppercase"
+                                                    className="block font-sans text-xs text-luxury-cream/65 hover:text-luxury-gold transition-colors tracking-[0.2em] uppercase"
                                                     onClick={() => setMobileOpen(false)}
                                                 >
                                                     {child.label}
@@ -287,77 +259,72 @@ export default function Navbar() {
                                             ))}
                                         </div>
                                     )}
-                                </motion.div>
+                                </div>
                             ))}
 
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ delay: 0.5 }}
-                                className="flex items-center gap-6 pt-8 border-t border-luxury-cream/10"
-                            >
-                                <Link href="/account" onClick={() => setMobileOpen(false)}
-                                    className="font-sans text-xs text-luxury-cream/50 hover:text-luxury-gold tracking-widest uppercase transition-colors">
+                            <div className="flex items-center gap-6 pt-8 border-t border-luxury-cream/15">
+                                <Link
+                                    href="/account"
+                                    onClick={() => setMobileOpen(false)}
+                                    className="font-sans text-xs text-luxury-cream/70 hover:text-luxury-gold tracking-[0.2em] uppercase transition-colors"
+                                >
                                     Account
                                 </Link>
                                 <button
-                                    onClick={() => { openCart(); setMobileOpen(false); }}
-                                    className="font-sans text-xs text-luxury-cream/50 hover:text-luxury-gold tracking-widest uppercase transition-colors"
+                                    type="button"
+                                    onClick={() => {
+                                        openCart();
+                                        setMobileOpen(false);
+                                    }}
+                                    className="font-sans text-xs text-luxury-cream/70 hover:text-luxury-gold tracking-[0.2em] uppercase transition-colors"
                                 >
-                                    Cart {cartCount > 0 && `(${cartCount})`}
+                                    Cart {visibleCartCount > 0 && `(${visibleCartCount})`}
                                 </button>
-                            </motion.div>
-                        </div>
+                            </div>
+                        </nav>
                     </motion.div>
                 )}
             </AnimatePresence>
 
-            {/* Search overlay */}
             <AnimatePresence>
                 {searchOpen && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-50 bg-luxury-cream/95 backdrop-blur-xl flex flex-col items-center justify-center px-6"
+                        className="fixed inset-0 z-50 bg-luxury-cream/95 backdrop-blur-lg flex flex-col items-center justify-center px-6"
                         onClick={(e) => e.target === e.currentTarget && setSearchOpen(false)}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label="Search watches"
                     >
                         <button
+                            type="button"
                             onClick={() => setSearchOpen(false)}
-                            className="absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center hover:bg-luxury-taupe/20 text-luxury-dark transition-colors"
+                            aria-label="Close search"
+                            className="absolute top-6 right-6 w-12 h-12 rounded-full flex items-center justify-center hover:bg-luxury-navy/5 text-luxury-navy transition-colors"
                         >
                             <X size={22} />
                         </button>
 
-                        <motion.div
-                            initial={{ y: 20, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ delay: 0.1, duration: 0.5 }}
-                            className="w-full max-w-2xl"
-                        >
-                            <p className="font-serif text-sm text-luxury-dark/40 tracking-[0.3em] uppercase mb-8 text-center">
-                                Search watches
+                        <form onSubmit={handleSearchSubmit} className="w-full max-w-2xl">
+                            <p className="font-sans text-[11px] text-luxury-taupe tracking-[0.3em] uppercase mb-6 text-center">
+                                Search Timepieces
                             </p>
                             <div className="relative">
-                                <Search size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-luxury-dark/40" />
+                                <Search size={19} className="absolute left-5 top-1/2 -translate-y-1/2 text-luxury-taupe" />
                                 <input
                                     ref={searchRef}
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === 'Enter' && searchQuery.trim()) {
-                                            window.location.href = `/shop?search=${encodeURIComponent(searchQuery.trim())}`;
-                                            setSearchOpen(false);
-                                        }
-                                    }}
-                                    placeholder="Search collections, models…"
-                                    className="w-full pl-14 pr-6 py-4 bg-luxury-white border border-luxury-beige/50 font-sans text-luxury-dark text-lg placeholder:text-luxury-dark/30 focus:outline-none focus:border-luxury-gold focus:ring-1 focus:ring-luxury-gold/30 transition-all rounded-lg"
+                                    placeholder="Search collections or models…"
+                                    className="w-full pl-14 pr-6 py-4 bg-white border border-luxury-beige font-sans text-luxury-navy text-lg placeholder:text-luxury-taupe/60 focus:outline-none focus:border-luxury-gold-dark focus:ring-1 focus:ring-luxury-gold/30 transition-all rounded-lg"
                                 />
                             </div>
-                            <p className="text-center mt-4 font-sans text-xs text-luxury-dark/30 tracking-widest">
-                                Press Enter to search
+                            <p className="text-center mt-4 font-sans text-xs text-luxury-taupe">
+                                Press Enter to search or Esc to close
                             </p>
-                        </motion.div>
+                        </form>
                     </motion.div>
                 )}
             </AnimatePresence>

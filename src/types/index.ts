@@ -48,7 +48,6 @@ export interface Product {
     isBestseller?: boolean;
     isLimited?: boolean;
     badge?: string;
-    colorOptions?: string[];
     relatedIds?: string[];
 }
 
@@ -62,41 +61,4 @@ export interface FilterState {
     priceRange: [number, number];
     sortBy: 'featured' | 'price-asc' | 'price-desc' | 'newest' | 'rating';
     search: string;
-}
-
-export interface WishlistItem {
-    productId: string;
-    addedAt: string;
-}
-
-export interface CheckoutFormData {
-    firstName: string;
-    lastName: string;
-    email: string;
-    phone: string;
-    address: string;
-    city: string;
-    state: string;
-    zipCode: string;
-    country: string;
-    cardNumber: string;
-    cardExpiry: string;
-    cardCVC: string;
-    cardName: string;
-}
-
-export interface NavItem {
-    label: string;
-    href: string;
-    children?: { label: string; href: string }[];
-}
-
-export interface Testimonial {
-    id: string;
-    author: string;
-    role: string;
-    avatar: string;
-    content: string;
-    rating: number;
-    watch: string;
 }

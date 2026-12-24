@@ -1,242 +1,245 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
-import { products } from '@/data/products';
+import { motion } from 'framer-motion';
+import { ArrowDown, Eye, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import LiveWatchDial from '@/components/home/LiveWatchDial';
+import { useEscapementAudio } from '@/hooks/useEscapementAudio';
+
+const LOUPE_SIZE = 160;
+const LOUPE_SCALE = 1.9;
+
+function formatLiveClock(date: Date) {
+    return date.toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+    });
+}
 
 export default function HeroSection() {
-    const containerRef = useRef<HTMLDivElement>(null);
-    const { scrollY } = useScroll();
-    const y = useTransform(scrollY, [0, 600], [0, -120]);
-    const opacity = useTransform(scrollY, [0, 400], [1, 0]);
-    const watchY = useTransform(scrollY, [0, 600], [0, -60]);
-    const heroProduct = products[0];
-    const accentProduct = products[1];
+    const [lumeMode, setLumeMode] = useState(false);
+    const [loupeActive, setLoupeActive] = useState(false);
+    const [tilt, setTilt] = useState({ x: 0, y: 0 });
+    const [loupePos, setLoupePos] = useState({
+        px: 0,
+        py: 0,
+        w: 340,
+        h: 459,
+        visible: false,
+    });
+    const [liveClock, setLiveClock] = useState('--:--:--');
+    const stageRef = useRef<HTMLDivElement>(null);
+    const audio = useEscapementAudio();
+
+    useEffect(() => {
+        const update = () => setLiveClock(formatLiveClock(new Date()));
+        update();
+        const id = window.setInterval(update, 1000);
+        return () => window.clearInterval(id);
+    }, []);
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        const rect = stageRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const nx = px / rect.width;
+        const ny = py / rect.height;
+        setTilt({ x: (0.5 - ny) * 14, y: (nx - 0.5) * 14 });
+        setLoupePos({ px, py, w: rect.width, h: rect.height, visible: true });
+    };
+
+    const handlePointerLeave = () => {
+        setTilt({ x: 0, y: 0 });
+        setLoupePos((prev) => ({ ...prev, visible: false }));
+    };
 
     return (
         <section
-            ref={containerRef}
-            className="relative min-h-screen flex items-center overflow-hidden bg-gradient-to-br from-luxury-cream via-luxury-cream to-luxury-beige"
+            className="relative min-h-screen flex items-center overflow-hidden transition-colors duration-700"
+            style={{
+                background: lumeMode
+                    ? 'radial-gradient(circle at 68% 48%, #0a1f1c 0%, #05080b 48%, #020304 100%)'
+                    : 'radial-gradient(circle at 68% 48%, #151e28 0%, #0b1016 52%, #06090d 100%)',
+            }}
         >
-            {/* Background elements - minimalist */}
-            <div className="absolute inset-0 pointer-events-none">
-                {/* Subtle gradient orbs */}
-                <div className="absolute top-1/4 -left-48 w-[700px] h-[700px] rounded-full bg-luxury-gold/5 blur-[120px]" />
-                <div className="absolute bottom-1/4 -right-48 w-[600px] h-[600px] rounded-full bg-luxury-navy/3 blur-[100px]" />
-
-                {/* Minimal dot grid */}
-                <div
-                    className="absolute inset-0 opacity-[0.015]"
-                    style={{
-                        backgroundImage: 'radial-gradient(circle at 1px 1px, #0f1419 1px, transparent 0)',
-                        backgroundSize: '48px 48px',
-                    }}
-                />
-
-                {/* Vertical accent lines */}
-                <div className="absolute top-0 left-1/4 w-px h-32 bg-gradient-to-b from-luxury-gold/30 to-transparent" />
-                <div className="absolute top-0 right-1/4 w-px h-32 bg-gradient-to-b from-luxury-gold/20 to-transparent" />
-            </div>
+            {/* Fine radial tick backdrop behind the dial */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-[8%] top-1/2 -translate-y-1/2 w-[720px] h-[720px] rounded-full border border-luxury-gold/10 hidden lg:block"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-[12%] top-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full border border-dashed border-luxury-gold/10 hidden lg:block"
+            />
 
             <div className="relative max-w-screen-xl mx-auto px-6 lg:px-12 w-full pt-24 pb-16">
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-12 items-center min-h-[calc(100vh-6rem)]">
-                    {/* Left: Text Content */}
-                    <motion.div style={{ y, opacity }} className="flex flex-col justify-center space-y-10 z-10">
-                        {/* Eyebrow */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.1, duration: 0.8 }}
-                            className="flex items-center gap-4"
-                        >
-                            <div className="w-12 h-px bg-luxury-gold" />
-                            <span className="font-sans text-[10px] tracking-[0.5em] uppercase text-luxury-gold font-medium">
-                                Precision & Artistry
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6 items-center">
+                    {/* Left editorial column */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
+                        className="lg:col-span-6 space-y-7 z-10"
+                    >
+                        <div className="flex items-center gap-3.5">
+                            <span
+                                className={`w-2 h-2 rounded-full ${
+                                    lumeMode ? 'bg-[#64f2d6] shadow-[0_0_10px_#64f2d6]' : 'bg-luxury-gold'
+                                }`}
+                            />
+                            <span className="font-mono text-[11px] tracking-[0.28em] uppercase text-luxury-cream/70">
+                                {liveClock} · 28,800 vph
                             </span>
-                        </motion.div>
-
-                        {/* Main headline - single powerful line */}
-                        <div className="space-y-4">
-                            <motion.h1
-                                initial={{ opacity: 0, y: 40 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.25, duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
-                                className="font-serif text-5xl lg:text-7xl text-luxury-dark leading-tight tracking-tight"
-                            >
-                                Timeless
-                            </motion.h1>
-                            <motion.h1
-                                initial={{ opacity: 0, y: 40 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.4, duration: 0.95, ease: [0.16, 1, 0.3, 1] }}
-                                className="font-serif text-5xl lg:text-7xl leading-tight tracking-tight"
-                                style={{ WebkitTextStroke: '2px #0f1419', color: 'transparent' }}
-                            >
-                                Elegance
-                            </motion.h1>
                         </div>
 
-                        {/* Subheading with refined typography */}
-                        <motion.p
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.55, duration: 0.8 }}
-                            className="font-sans text-lg text-luxury-dark/65 leading-relaxed max-w-lg"
-                        >
-                            Each watch is a masterpiece. Exceptional timepieces crafted by master watchmakers for those who understand that true luxury is found in precision and mechanical poetry.
-                        </motion.p>
+                        <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl text-luxury-cream leading-[1.03] tracking-tight font-light">
+                            Mechanical
+                            <br />
+                            <span className={lumeMode ? 'italic text-[#64f2d6]' : 'italic text-luxury-gold'}>
+                                Mastery
+                            </span>
+                        </h1>
 
-                        {/* CTAs - refined buttons */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.7, duration: 0.8 }}
-                            className="flex flex-col sm:flex-row gap-4 pt-4"
-                        >
+                        <p className="font-sans text-base lg:text-lg text-luxury-cream/65 leading-relaxed max-w-lg">
+                            An interactive horology study. Inspect a live-ticking flying tourbillon with synthesized escapement audio, pull apart all six movement layers, or engrave your own bespoke reference.
+                        </p>
+
+                        {/* Interactive instrument controls */}
+                        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setLumeMode((v) => !v)}
+                                aria-pressed={lumeMode}
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                    lumeMode
+                                        ? 'border-[#64f2d6] bg-[#64f2d6]/15 text-[#64f2d6]'
+                                        : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
+                                }`}
+                            >
+                                {lumeMode ? <Sun size={14} /> : <Moon size={14} />}
+                                {lumeMode ? 'Daylight' : 'Night Lume'}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={audio.toggle}
+                                aria-pressed={audio.enabled}
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                    audio.enabled
+                                        ? 'border-luxury-gold bg-luxury-gold/15 text-luxury-gold'
+                                        : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
+                                }`}
+                            >
+                                {audio.enabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                                {audio.enabled ? 'Calibre On' : 'Hear Calibre'}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setLoupeActive((v) => !v)}
+                                aria-pressed={loupeActive}
+                                className={`hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                    loupeActive
+                                        ? 'border-luxury-gold bg-luxury-gold/15 text-luxury-gold'
+                                        : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
+                                }`}
+                            >
+                                <Eye size={14} />
+                                {loupeActive ? 'Loupe On' : 'Loupe'}
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-3.5 pt-3">
+                            <a
+                                href="#calibre"
+                                className="inline-flex items-center justify-center px-8 py-4 bg-luxury-gold text-luxury-navy font-sans text-xs tracking-[0.22em] uppercase rounded-full hover:bg-luxury-cream transition-colors font-medium"
+                            >
+                                Deconstruct Calibre
+                            </a>
                             <Link
                                 href="/shop"
-                                className="px-8 py-4 bg-luxury-navy text-luxury-gold font-sans text-sm tracking-[0.25em] uppercase rounded-lg hover:bg-luxury-charcoal transition-all duration-300 font-medium border border-luxury-navy/50"
+                                className="inline-flex items-center justify-center px-8 py-4 bg-transparent text-luxury-cream font-sans text-xs tracking-[0.22em] uppercase rounded-full hover:bg-white/10 transition-colors border border-luxury-cream/25 hover:border-luxury-gold"
                             >
                                 Explore Collection
                             </Link>
-                            <Link
-                                href="/shop?category=limited"
-                                className="px-8 py-4 bg-transparent text-luxury-dark font-sans text-sm tracking-[0.25em] uppercase rounded-lg hover:bg-luxury-navy/5 transition-all duration-300 border border-luxury-dark/30 hover:border-luxury-dark"
-                            >
-                                Limited Editions
-                            </Link>
-                        </motion.div>
-
-                        {/* Stats - clean minimal layout */}
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ delay: 0.85, duration: 0.8 }}
-                            className="grid grid-cols-3 gap-8 pt-10 border-t border-luxury-dark/15"
-                        >
-                            {[
-                                { value: '8', label: 'Exclusive Models' },
-                                { value: '500+', label: 'Collectors' },
-                                { value: '5★', label: 'Rating' },
-                            ].map(({ value, label }) => (
-                                <div key={label} className="space-y-2">
-                                    <p className="font-serif text-3xl text-luxury-dark">{value}</p>
-                                    <p className="font-sans text-[9px] text-luxury-dark/50 tracking-[0.25em] uppercase">{label}</p>
-                                </div>
-                            ))}
-                        </motion.div>
-                    </motion.div>
-
-                    {/* Right: Watch Hero Image */}
-                    <motion.div
-                        style={{ y: watchY }}
-                        className="relative h-[520px] lg:h-[620px] flex items-center justify-center"
-                    >
-                        <div className="absolute inset-0 bg-luxury-gold/10 rounded-full blur-[100px] scale-90" />
-
-                        <motion.div
-                            animate={{ rotate: 360 }}
-                            transition={{ duration: 40, ease: 'linear', repeat: Infinity }}
-                            className="absolute w-[520px] h-[520px] rounded-full border border-dashed border-luxury-gold/20"
-                        />
-                        <motion.div
-                            animate={{ rotate: -360 }}
-                            transition={{ duration: 25, ease: 'linear', repeat: Infinity }}
-                            className="absolute w-[400px] h-[400px] rounded-full border border-luxury-navy/10"
-                        />
-
-                        {/* Main cinematic watch panel */}
-                        <motion.div
-                            initial={{ opacity: 0, y: 20, scale: 0.96 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            transition={{ delay: 0.4, duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
-                            className="relative w-[330px] h-[470px] lg:w-[390px] lg:h-[560px] rounded-[2.2rem] overflow-hidden border border-luxury-gold/20 shadow-[0_40px_80px_rgba(15,20,25,0.24)]"
-                        >
-                            <Image
-                                src={heroProduct.images[0]}
-                                alt={heroProduct.name}
-                                fill
-                                priority
-                                className="object-cover"
-                                sizes="(max-width: 1024px) 330px, 390px"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-luxury-navy/55 via-luxury-navy/5 to-transparent" />
-                            <div className="absolute inset-x-0 bottom-0 p-6 lg:p-7">
-                                <p className="font-sans text-[10px] tracking-[0.35em] uppercase text-luxury-gold/90 mb-2">
-                                    Signature Piece
-                                </p>
-                                <h3 className="font-serif text-2xl lg:text-3xl text-luxury-cream leading-tight">
-                                    {heroProduct.name}
-                                </h3>
-                            </div>
-                        </motion.div>
-
-                        {/* Accent angled card */}
-                        <motion.div
-                            initial={{ opacity: 0, x: -20, y: 10 }}
-                            animate={{ opacity: 1, x: 0, y: 0 }}
-                            transition={{ delay: 0.75, duration: 0.7 }}
-                            className="hidden md:block absolute -left-3 bottom-12 w-40 h-52 lg:w-48 lg:h-60 rounded-2xl overflow-hidden border border-luxury-gold/25 shadow-[0_20px_50px_rgba(15,20,25,0.2)] rotate-[-12deg]"
-                        >
-                            <Image
-                                src={accentProduct.images[0]}
-                                alt={accentProduct.name}
-                                fill
-                                className="object-cover"
-                                sizes="176px"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-luxury-navy/45 via-transparent to-transparent" />
-                        </motion.div>
-
-                        {/* Material info card */}
-                        <motion.div
-                            initial={{ opacity: 0, x: 40 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 1.0, duration: 0.7 }}
-                            className="absolute right-0 top-1/4 bg-luxury-cream/95 backdrop-blur-sm rounded-xl p-4 lg:p-5 shadow-luxury border border-luxury-beige/60"
-                        >
-                            <p className="font-sans text-[8px] text-luxury-dark/40 tracking-[0.3em] uppercase">Material</p>
-                            <p className="font-serif text-base lg:text-lg text-luxury-dark mt-1">{heroProduct.specifications.caseMaterial}</p>
-                        </motion.div>
-
-                        {/* Movement info card */}
-                        <motion.div
-                            initial={{ opacity: 0, x: -40 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{ delay: 1.15, duration: 0.7 }}
-                            className="absolute left-1 bottom-1/4 bg-luxury-cream/95 backdrop-blur-sm rounded-xl p-4 lg:p-5 shadow-luxury border border-luxury-beige/60 max-w-[220px]"
-                        >
-                            <p className="font-sans text-[8px] text-luxury-dark/40 tracking-[0.3em] uppercase">Calibre</p>
-                            <p className="font-serif text-sm lg:text-base text-luxury-dark mt-1 line-clamp-2">
-                                {heroProduct.specifications.movement.split(',')[0]}
-                            </p>
-                        </motion.div>
-
-                        <div className="absolute -bottom-1 right-8 font-sans text-[10px] tracking-[0.4em] uppercase text-luxury-dark/45">
-                            Chronocart Atelier
                         </div>
                     </motion.div>
+
+                    {/* Right live interactive mechanical watch */}
+                    <div className="lg:col-span-6 flex flex-col items-center justify-center">
+                        <div
+                            ref={stageRef}
+                            onPointerMove={handlePointerMove}
+                            onPointerLeave={handlePointerLeave}
+                            className={`relative perspective-1400 select-none ${
+                                loupeActive ? 'sm:cursor-none' : 'cursor-grab'
+                            }`}
+                        >
+                            <div
+                                className="transition-transform duration-200 ease-out"
+                                style={{
+                                    transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+                                }}
+                            >
+                                <LiveWatchDial
+                                    lumeMode={lumeMode}
+                                    complication="tourbillon"
+                                    size={340}
+                                    className="w-[290px] sm:w-[340px] lg:w-[380px] h-auto"
+                                />
+                            </div>
+
+                            {/* Optical Watchmaker's Loupe overlay */}
+                            {loupeActive && loupePos.visible && (
+                                <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none hidden sm:block absolute w-40 h-40 rounded-full overflow-hidden border-2 border-luxury-gold shadow-[0_12px_40px_rgba(0,0,0,0.75)] -translate-x-1/2 -translate-y-1/2 bg-[#070a0f]"
+                                    style={{ left: `${loupePos.px}px`, top: `${loupePos.py}px` }}
+                                >
+                                    <div
+                                        className="absolute top-0 left-0"
+                                        style={{
+                                            width: `${loupePos.w}px`,
+                                            height: `${loupePos.h}px`,
+                                            transformOrigin: '0 0',
+                                            transform: `translate(${LOUPE_SIZE / 2 - loupePos.px * LOUPE_SCALE}px, ${LOUPE_SIZE / 2 - loupePos.py * LOUPE_SCALE}px) scale(${LOUPE_SCALE})`,
+                                        }}
+                                    >
+                                        <LiveWatchDial
+                                            lumeMode={lumeMode}
+                                            complication="tourbillon"
+                                            size={340}
+                                            className="w-full h-full"
+                                        />
+                                    </div>
+                                    <div className="absolute inset-0 rounded-full ring-1 ring-inset ring-white/25" />
+                                </div>
+                            )}
+                        </div>
+
+                        <p className="mt-2 font-mono text-[10px] tracking-[0.26em] uppercase text-luxury-cream/40">
+                            {loupeActive && (
+                                <span className="hidden sm:inline">Move cursor over dial to magnify</span>
+                            )}
+                            <span className={loupeActive ? 'sm:hidden' : ''}>
+                                Calibre CC-T01 · Live local time
+                            </span>
+                        </p>
+                    </div>
                 </div>
             </div>
 
-            {/* Scroll indicator */}
-            <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 1.5, duration: 0.8 }}
-                className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+            <a
+                href="#calibre"
+                aria-label="Scroll to Calibre Lab"
+                className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 text-luxury-cream/40 hover:text-luxury-gold transition-colors"
             >
-                <span className="font-sans text-[9px] tracking-[0.4em] uppercase text-luxury-dark/40">Scroll</span>
-                <motion.div
-                    animate={{ y: [0, 10, 0] }}
-                    transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-                >
-                    <ChevronDown size={18} className="text-luxury-dark/40" />
-                </motion.div>
-            </motion.div>
+                <ArrowDown size={20} />
+            </a>
         </section>
     );
 }
