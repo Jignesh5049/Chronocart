@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ZoomIn, X } from 'lucide-react';
@@ -13,25 +13,42 @@ interface ProductGalleryProps {
 export default function ProductGallery({ images, productName }: ProductGalleryProps) {
     const [activeIndex, setActiveIndex] = useState(0);
     const [lightboxOpen, setLightboxOpen] = useState(false);
-    const [zoomed, setZoomed] = useState(false);
 
-    const prev = () => setActiveIndex((i) => (i - 1 + images.length) % images.length);
-    const next = () => setActiveIndex((i) => (i + 1) % images.length);
+    const prev = useCallback(
+        () => setActiveIndex((i) => (i - 1 + images.length) % images.length),
+        [images.length]
+    );
+    const next = useCallback(
+        () => setActiveIndex((i) => (i + 1) % images.length),
+        [images.length]
+    );
+
+    useEffect(() => {
+        if (!lightboxOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') setLightboxOpen(false);
+            if (e.key === 'ArrowLeft' && images.length > 1) prev();
+            if (e.key === 'ArrowRight' && images.length > 1) next();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [lightboxOpen, images.length, prev, next]);
 
     return (
         <>
             <div className="space-y-4">
-                {/* Main image */}
-                <div className="relative aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-luxury-cream to-luxury-rose/20 group cursor-zoom-in">
+                <div className="relative aspect-square rounded-2xl overflow-hidden bg-luxury-cream border border-luxury-beige group">
                     <AnimatePresence mode="wait">
-                        <motion.div
+                        <motion.button
                             key={activeIndex}
-                            initial={{ opacity: 0, scale: 0.97 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 1.02 }}
-                            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-                            className="absolute inset-0"
+                            type="button"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.25 }}
+                            className="absolute inset-0 w-full h-full cursor-zoom-in"
                             onClick={() => setLightboxOpen(true)}
+                            aria-label={`Expand ${productName} image ${activeIndex + 1}`}
                         >
                             <Image
                                 src={images[activeIndex]}
@@ -41,60 +58,64 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                                 sizes="(max-width: 1024px) 100vw, 50vw"
                                 priority={activeIndex === 0}
                             />
-                        </motion.div>
+                        </motion.button>
                     </AnimatePresence>
 
-                    {/* Zoom hint */}
-                    <div className="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/80 backdrop-blur-sm flex items-center justify-center text-luxury-dark/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-sm">
+                    <div className="pointer-events-none absolute top-4 right-4 w-9 h-9 rounded-full bg-white/85 backdrop-blur-sm flex items-center justify-center text-luxury-navy/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-sm">
                         <ZoomIn size={14} />
                     </div>
 
-                    {/* Navigation arrows */}
                     {images.length > 1 && (
                         <>
                             <button
-                                onClick={(e) => { e.stopPropagation(); prev(); }}
-                                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-luxury-dark hover:bg-luxury-pink transition-all duration-300 shadow-sm opacity-0 group-hover:opacity-100"
+                                type="button"
+                                onClick={prev}
+                                aria-label="Previous image"
+                                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-luxury-navy hover:bg-luxury-gold transition-colors shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100"
                             >
                                 <ChevronLeft size={16} />
                             </button>
                             <button
-                                onClick={(e) => { e.stopPropagation(); next(); }}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-luxury-dark hover:bg-luxury-pink transition-all duration-300 shadow-sm opacity-0 group-hover:opacity-100"
+                                type="button"
+                                onClick={next}
+                                aria-label="Next image"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center text-luxury-navy hover:bg-luxury-gold transition-colors shadow-sm opacity-0 group-hover:opacity-100 focus:opacity-100"
                             >
                                 <ChevronRight size={16} />
                             </button>
-                        </>
-                    )}
 
-                    {/* Dot indicators */}
-                    {images.length > 1 && (
-                        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
-                            {images.map((_, i) => (
-                                <button
-                                    key={i}
-                                    onClick={(e) => { e.stopPropagation(); setActiveIndex(i); }}
-                                    className={`rounded-full transition-all duration-300 ${i === activeIndex
-                                            ? 'w-6 h-2 bg-luxury-pink'
-                                            : 'w-2 h-2 bg-white/60 hover:bg-luxury-pink/60'
+                            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+                                {images.map((_, i) => (
+                                    <button
+                                        key={i}
+                                        type="button"
+                                        onClick={() => setActiveIndex(i)}
+                                        aria-label={`View image ${i + 1}`}
+                                        className={`rounded-full transition-all duration-300 ${
+                                            i === activeIndex
+                                                ? 'w-6 h-2 bg-luxury-gold'
+                                                : 'w-2 h-2 bg-white/70 hover:bg-luxury-gold/80'
                                         }`}
-                                />
-                            ))}
-                        </div>
+                                    />
+                                ))}
+                            </div>
+                        </>
                     )}
                 </div>
 
-                {/* Thumbnails */}
                 {images.length > 1 && (
                     <div className="grid grid-cols-4 gap-3">
                         {images.map((src, i) => (
                             <button
                                 key={i}
+                                type="button"
                                 onClick={() => setActiveIndex(i)}
-                                className={`relative aspect-square rounded-2xl overflow-hidden transition-all duration-300 ${i === activeIndex
-                                        ? 'ring-2 ring-luxury-pink ring-offset-2 opacity-100'
-                                        : 'opacity-60 hover:opacity-100 hover:ring-1 hover:ring-luxury-rose'
-                                    }`}
+                                aria-label={`Select thumbnail ${i + 1}`}
+                                className={`relative aspect-square rounded-xl overflow-hidden transition-all duration-200 ${
+                                    i === activeIndex
+                                        ? 'ring-2 ring-luxury-gold-dark ring-offset-2 opacity-100'
+                                        : 'opacity-65 hover:opacity-100 border border-luxury-beige'
+                                }`}
                             >
                                 <Image
                                     src={src}
@@ -109,24 +130,31 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                 )}
             </div>
 
-            {/* Lightbox */}
             <AnimatePresence>
                 {lightboxOpen && (
                     <motion.div
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-6"
+                        className="fixed inset-0 z-[100] bg-luxury-navy/95 flex items-center justify-center p-6"
                         onClick={() => setLightboxOpen(false)}
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={`${productName} gallery lightbox`}
                     >
                         <button
+                            type="button"
                             onClick={() => setLightboxOpen(false)}
+                            aria-label="Close lightbox"
                             className="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
                         >
                             <X size={22} />
                         </button>
 
-                        <div className="relative max-w-4xl max-h-[90vh] w-full aspect-square">
+                        <div
+                            className="relative max-w-4xl max-h-[85vh] w-full aspect-square"
+                            onClick={(e) => e.stopPropagation()}
+                        >
                             <Image
                                 src={images[activeIndex]}
                                 alt={productName}
@@ -139,13 +167,23 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                         {images.length > 1 && (
                             <>
                                 <button
-                                    onClick={(e) => { e.stopPropagation(); prev(); }}
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        prev();
+                                    }}
+                                    aria-label="Previous image"
                                     className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
                                 >
                                     <ChevronLeft size={20} />
                                 </button>
                                 <button
-                                    onClick={(e) => { e.stopPropagation(); next(); }}
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        next();
+                                    }}
+                                    aria-label="Next image"
                                     className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
                                 >
                                     <ChevronRight size={20} />
@@ -153,11 +191,9 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                             </>
                         )}
 
-                        <div className="absolute bottom-6 left-1/2 -translate-x-1/2">
-                            <p className="font-sans text-xs text-white/50 tracking-widest">
-                                {activeIndex + 1} / {images.length}
-                            </p>
-                        </div>
+                        <p className="absolute bottom-6 left-1/2 -translate-x-1/2 font-sans text-xs text-white/60 tracking-widest">
+                            {activeIndex + 1} / {images.length}
+                        </p>
                     </motion.div>
                 )}
             </AnimatePresence>
