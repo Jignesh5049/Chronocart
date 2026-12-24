@@ -7,6 +7,9 @@ import { ArrowDown, Eye, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
 import LiveWatchDial from '@/components/home/LiveWatchDial';
 import { useEscapementAudio } from '@/hooks/useEscapementAudio';
 
+const LOUPE_SIZE = 160;
+const LOUPE_SCALE = 1.9;
+
 function formatLiveClock(date: Date) {
     return date.toLocaleTimeString('en-GB', {
         hour: '2-digit',
@@ -20,7 +23,13 @@ export default function HeroSection() {
     const [lumeMode, setLumeMode] = useState(false);
     const [loupeActive, setLoupeActive] = useState(false);
     const [tilt, setTilt] = useState({ x: 0, y: 0 });
-    const [loupePos, setLoupePos] = useState({ x: 50, y: 50, visible: false });
+    const [loupePos, setLoupePos] = useState({
+        px: 0,
+        py: 0,
+        w: 340,
+        h: 459,
+        visible: false,
+    });
     const [liveClock, setLiveClock] = useState('--:--:--');
     const stageRef = useRef<HTMLDivElement>(null);
     const audio = useEscapementAudio();
@@ -35,10 +44,12 @@ export default function HeroSection() {
     const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
         const rect = stageRef.current?.getBoundingClientRect();
         if (!rect) return;
-        const px = (e.clientX - rect.left) / rect.width;
-        const py = (e.clientY - rect.top) / rect.height;
-        setTilt({ x: (0.5 - py) * 14, y: (px - 0.5) * 14 });
-        setLoupePos({ x: px * 100, y: py * 100, visible: true });
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const nx = px / rect.width;
+        const ny = py / rect.height;
+        setTilt({ x: (0.5 - ny) * 14, y: (nx - 0.5) * 14 });
+        setLoupePos({ px, py, w: rect.width, h: rect.height, visible: true });
     };
 
     const handlePointerLeave = () => {
@@ -131,7 +142,7 @@ export default function HeroSection() {
                                 type="button"
                                 onClick={() => setLoupeActive((v) => !v)}
                                 aria-pressed={loupeActive}
-                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                className={`hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
                                     loupeActive
                                         ? 'border-luxury-gold bg-luxury-gold/15 text-luxury-gold'
                                         : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
@@ -165,7 +176,7 @@ export default function HeroSection() {
                             onPointerMove={handlePointerMove}
                             onPointerLeave={handlePointerLeave}
                             className={`relative perspective-1400 select-none ${
-                                loupeActive ? 'cursor-none' : 'cursor-grab'
+                                loupeActive ? 'sm:cursor-none' : 'cursor-grab'
                             }`}
                         >
                             <div
@@ -187,19 +198,22 @@ export default function HeroSection() {
                                 <div
                                     aria-hidden="true"
                                     className="pointer-events-none hidden sm:block absolute w-40 h-40 rounded-full overflow-hidden border-2 border-luxury-gold shadow-[0_12px_40px_rgba(0,0,0,0.75)] -translate-x-1/2 -translate-y-1/2 bg-[#070a0f]"
-                                    style={{ left: `${loupePos.x}%`, top: `${loupePos.y}%` }}
+                                    style={{ left: `${loupePos.px}px`, top: `${loupePos.py}px` }}
                                 >
                                     <div
-                                        className="absolute inset-0 flex items-center justify-center"
+                                        className="absolute top-0 left-0"
                                         style={{
-                                            transform: `scale(1.9) translate(${(50 - loupePos.x) * 0.55}%, ${(50 - loupePos.y) * 0.55}%)`,
+                                            width: `${loupePos.w}px`,
+                                            height: `${loupePos.h}px`,
+                                            transformOrigin: '0 0',
+                                            transform: `translate(${LOUPE_SIZE / 2 - loupePos.px * LOUPE_SCALE}px, ${LOUPE_SIZE / 2 - loupePos.py * LOUPE_SCALE}px) scale(${LOUPE_SCALE})`,
                                         }}
                                     >
                                         <LiveWatchDial
                                             lumeMode={lumeMode}
                                             complication="tourbillon"
                                             size={340}
-                                            className="w-[340px] lg:w-[380px] h-auto"
+                                            className="w-full h-full"
                                         />
                                     </div>
                                     <div className="absolute inset-0 rounded-full ring-1 ring-inset ring-white/25" />
@@ -208,9 +222,12 @@ export default function HeroSection() {
                         </div>
 
                         <p className="mt-2 font-mono text-[10px] tracking-[0.26em] uppercase text-luxury-cream/40">
-                            {loupeActive
-                                ? 'Move cursor over dial to magnify'
-                                : 'Calibre CC-T01 · Live local time'}
+                            {loupeActive && (
+                                <span className="hidden sm:inline">Move cursor over dial to magnify</span>
+                            )}
+                            <span className={loupeActive ? 'sm:hidden' : ''}>
+                                Calibre CC-T01 · Live local time
+                            </span>
                         </p>
                     </div>
                 </div>
