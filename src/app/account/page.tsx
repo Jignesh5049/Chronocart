@@ -69,9 +69,7 @@ function AccountContent() {
     const [profileSaved, setProfileSaved] = useState(false);
 
     useEffect(() => {
-        if (tabParam && VALID_TABS.includes(tabParam)) {
-            setActiveTab(tabParam);
-        }
+        setActiveTab(tabParam && VALID_TABS.includes(tabParam) ? tabParam : 'signin');
     }, [tabParam]);
 
     const wishlistIds = useWishlistStore((s) => s.items);

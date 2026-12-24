@@ -80,6 +80,7 @@ export default function Navbar() {
         const query = searchQuery.trim();
         if (!query) return;
         router.push(`/shop?search=${encodeURIComponent(query)}`);
+        window.dispatchEvent(new CustomEvent('chronocart:search', { detail: query }));
         setSearchOpen(false);
         setSearchQuery('');
     };

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ZoomIn, X } from 'lucide-react';
@@ -13,6 +13,10 @@ interface ProductGalleryProps {
 export default function ProductGallery({ images, productName }: ProductGalleryProps) {
     const [activeIndex, setActiveIndex] = useState(0);
     const [lightboxOpen, setLightboxOpen] = useState(false);
+    const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const dialogRef = useRef<HTMLDivElement | null>(null);
+    const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+    const wasOpenRef = useRef(false);
 
     const prev = useCallback(
         () => setActiveIndex((i) => (i - 1 + images.length) % images.length),
@@ -24,11 +28,51 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
     );
 
     useEffect(() => {
+        if (lightboxOpen) {
+            wasOpenRef.current = true;
+            const raf = window.requestAnimationFrame(() => {
+                closeButtonRef.current?.focus();
+            });
+            return () => window.cancelAnimationFrame(raf);
+        }
+        if (wasOpenRef.current) {
+            wasOpenRef.current = false;
+            triggerRef.current?.focus();
+        }
+    }, [lightboxOpen]);
+
+    useEffect(() => {
         if (!lightboxOpen) return;
         const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') setLightboxOpen(false);
-            if (e.key === 'ArrowLeft' && images.length > 1) prev();
-            if (e.key === 'ArrowRight' && images.length > 1) next();
+            if (e.key === 'Escape') {
+                setLightboxOpen(false);
+                return;
+            }
+            if (e.key === 'ArrowLeft' && images.length > 1) {
+                prev();
+                return;
+            }
+            if (e.key === 'ArrowRight' && images.length > 1) {
+                next();
+                return;
+            }
+            if (e.key === 'Tab' && dialogRef.current) {
+                const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+                    'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'
+                );
+                if (focusables.length === 0) return;
+                const first = focusables[0];
+                const last = focusables[focusables.length - 1];
+                if (e.shiftKey) {
+                    if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+                        e.preventDefault();
+                        last.focus();
+                    }
+                } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
@@ -40,13 +84,14 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                 <div className="relative aspect-square rounded-2xl overflow-hidden bg-luxury-cream border border-luxury-beige group">
                     <AnimatePresence mode="wait">
                         <motion.button
+                            ref={triggerRef}
                             key={activeIndex}
                             type="button"
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}
                             exit={{ opacity: 0 }}
                             transition={{ duration: 0.25 }}
-                            className="absolute inset-0 w-full h-full cursor-zoom-in"
+                            className="absolute inset-0 w-full h-full cursor-zoom-in focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-luxury-gold-dark"
                             onClick={() => setLightboxOpen(true)}
                             aria-label={`Expand ${productName} image ${activeIndex + 1}`}
                         >
@@ -133,6 +178,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
             <AnimatePresence>
                 {lightboxOpen && (
                     <motion.div
+                        ref={dialogRef}
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
@@ -143,10 +189,11 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                         aria-label={`${productName} gallery lightbox`}
                     >
                         <button
+                            ref={closeButtonRef}
                             type="button"
                             onClick={() => setLightboxOpen(false)}
                             aria-label="Close lightbox"
-                            className="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+                            className="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold transition-colors"
                         >
                             <X size={22} />
                         </button>
@@ -173,7 +220,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                                         prev();
                                     }}
                                     aria-label="Previous image"
-                                    className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+                                    className="absolute left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold transition-colors"
                                 >
                                     <ChevronLeft size={20} />
                                 </button>
@@ -184,7 +231,7 @@ export default function ProductGallery({ images, productName }: ProductGalleryPr
                                         next();
                                     }}
                                     aria-label="Next image"
-                                    className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 transition-colors"
+                                    className="absolute right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-luxury-gold transition-colors"
                                 >
                                     <ChevronRight size={20} />
                                 </button>

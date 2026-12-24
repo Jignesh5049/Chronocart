@@ -48,6 +48,19 @@ function ShopContent() {
         }));
     }, [categoryParam, searchParam]);
 
+    useEffect(() => {
+        const onGlobalSearch = (e: Event) => {
+            const query = (e as CustomEvent<string>).detail;
+            setFilter((prev) => ({
+                ...prev,
+                category: [],
+                search: query,
+            }));
+        };
+        window.addEventListener('chronocart:search', onGlobalSearch);
+        return () => window.removeEventListener('chronocart:search', onGlobalSearch);
+    }, []);
+
     const filtered = products
         .filter((p) => {
             if (filter.category.length > 0 && !filter.category.includes(p.category)) return false;
