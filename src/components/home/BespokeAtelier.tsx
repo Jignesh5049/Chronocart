@@ -71,8 +71,10 @@ export default function BespokeAtelier() {
     const cleanEngraving = engraving.trim().toUpperCase() || 'PIECE UNIQUE';
 
     const handleCommission = () => {
+        const engravingKey = encodeURIComponent(cleanEngraving);
+        const cartId = `bespoke-${referenceCode.toLowerCase()}-${selectedStrap.id.toLowerCase()}-${engravingKey}`;
         const customWatch: Product = {
-            id: `bespoke-${referenceCode.toLowerCase()}`,
+            id: cartId,
             name: `Bespoke ${selectedComp.name}`,
             collection: `Atelier · ${referenceCode}`,
             tagline: `${selectedCase.name} · ${selectedDial.name}`,

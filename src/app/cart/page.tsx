@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { Trash2, Plus, Minus, ShoppingBag, ArrowRight, Tag } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getBespokeConfigSummary, getProductHref } from '@/lib/utils';
 
 export default function CartPage() {
     const mounted = useHasMounted();
@@ -63,13 +63,16 @@ export default function CartPage() {
                 ) : (
                     <div className="grid lg:grid-cols-3 gap-12">
                         <div className="lg:col-span-2 space-y-4">
-                            {visibleItems.map(({ product, quantity }) => (
+                            {visibleItems.map(({ product, quantity }) => {
+                                const href = getProductHref(product);
+                                const configSummary = getBespokeConfigSummary(product);
+                                return (
                                 <div
                                     key={product.id}
                                     className="flex gap-5 p-5 bg-white border border-luxury-beige rounded-2xl hover:border-luxury-gold transition-colors"
                                 >
                                     <Link
-                                        href={`/product/${product.id}`}
+                                        href={href}
                                         className="relative w-24 h-24 flex-shrink-0 rounded-xl overflow-hidden bg-luxury-cream"
                                     >
                                         <Image
@@ -88,11 +91,16 @@ export default function CartPage() {
                                                     {product.collection}
                                                 </p>
                                                 <Link
-                                                    href={`/product/${product.id}`}
+                                                    href={href}
                                                     className="font-serif text-xl text-luxury-navy hover:text-luxury-gold-dark transition-colors"
                                                 >
                                                     {product.name}
                                                 </Link>
+                                                {configSummary && (
+                                                    <p className="font-sans text-xs text-luxury-taupe mt-1">
+                                                        {configSummary}
+                                                    </p>
+                                                )}
                                             </div>
                                             <button
                                                 type="button"
@@ -140,7 +148,8 @@ export default function CartPage() {
                                         </div>
                                     </div>
                                 </div>
-                            ))}
+                                );
+                            })}
 
                             <div className="pt-4">
                                 <Link

@@ -6,7 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCartStore } from '@/store/cartStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getBespokeConfigSummary } from '@/lib/utils';
 import { Check, ChevronRight, Lock, CreditCard, Truck, Shield } from 'lucide-react';
 
 type Step = 'shipping' | 'payment' | 'confirmation';
@@ -430,7 +430,9 @@ export default function CheckoutPage() {
                     <div className="bg-white rounded-2xl p-6 border border-luxury-beige sticky top-28">
                         <h2 className="font-serif text-xl text-luxury-navy mb-5">Order Summary</h2>
                         <div className="space-y-4 mb-5">
-                            {visibleItems.map(({ product, quantity }) => (
+                            {visibleItems.map(({ product, quantity }) => {
+                                const configSummary = getBespokeConfigSummary(product);
+                                return (
                                 <div key={product.id} className="flex gap-3 items-center">
                                     <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-luxury-cream flex-shrink-0">
                                         <Image src={product.images[0]} alt={product.name} fill className="object-cover" sizes="56px" />
@@ -443,12 +445,18 @@ export default function CheckoutPage() {
                                             {product.collection}
                                         </p>
                                         <p className="font-serif text-base text-luxury-navy truncate">{product.name}</p>
+                                        {configSummary && (
+                                            <p className="font-sans text-[11px] text-luxury-taupe line-clamp-2">
+                                                {configSummary}
+                                            </p>
+                                        )}
                                     </div>
                                     <p className="font-serif text-base text-luxury-navy flex-shrink-0">
                                         {formatPrice(product.price * quantity)}
                                     </p>
                                 </div>
-                            ))}
+                                );
+                            })}
                         </div>
                         <div className="border-t border-luxury-beige pt-4 space-y-2 text-sm font-sans text-luxury-taupe">
                             <div className="flex justify-between">

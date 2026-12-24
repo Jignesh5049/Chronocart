@@ -7,7 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, ShoppingBag, Plus, Minus, ArrowRight, Trash2 } from 'lucide-react';
 import { useCartStore } from '@/store/cartStore';
 import { useHasMounted } from '@/hooks/useHasMounted';
-import { formatPrice } from '@/lib/utils';
+import { formatPrice, getBespokeConfigSummary, getProductHref } from '@/lib/utils';
 
 export default function CartDrawer() {
     const mounted = useHasMounted();
@@ -91,7 +91,10 @@ export default function CartDrawer() {
                                     </Link>
                                 </div>
                             ) : (
-                                items.map((item) => (
+                                items.map((item) => {
+                                    const href = getProductHref(item.product);
+                                    const configSummary = getBespokeConfigSummary(item.product);
+                                    return (
                                     <motion.div
                                         key={item.product.id}
                                         layout
@@ -101,7 +104,7 @@ export default function CartDrawer() {
                                         className="flex gap-4 p-4 bg-luxury-cream/60 rounded-xl border border-luxury-beige"
                                     >
                                         <Link
-                                            href={`/product/${item.product.id}`}
+                                            href={href}
                                             onClick={closeCart}
                                             className="relative w-20 h-24 rounded-lg overflow-hidden bg-luxury-beige shrink-0"
                                         >
@@ -120,12 +123,17 @@ export default function CartDrawer() {
                                                     {item.product.collection}
                                                 </p>
                                                 <Link
-                                                    href={`/product/${item.product.id}`}
+                                                    href={href}
                                                     onClick={closeCart}
                                                     className="font-serif text-base text-luxury-navy hover:text-luxury-gold-dark transition-colors line-clamp-1"
                                                 >
                                                     {item.product.name}
                                                 </Link>
+                                                {configSummary && (
+                                                    <p className="font-sans text-[11px] text-luxury-taupe leading-snug mt-0.5 line-clamp-2">
+                                                        {configSummary}
+                                                    </p>
+                                                )}
                                             </div>
 
                                             <div className="flex items-center justify-between pt-2">
@@ -167,7 +175,8 @@ export default function CartDrawer() {
                                             </div>
                                         </div>
                                     </motion.div>
-                                ))
+                                    );
+                                })
                             )}
                         </div>
 
