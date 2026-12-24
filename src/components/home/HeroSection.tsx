@@ -1,119 +1,227 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
-import { products } from '@/data/products';
-import { formatPrice } from '@/lib/utils';
+import { ArrowDown, Eye, Moon, Sun, Volume2, VolumeX } from 'lucide-react';
+import LiveWatchDial from '@/components/home/LiveWatchDial';
+import { useEscapementAudio } from '@/hooks/useEscapementAudio';
+
+function formatLiveClock(date: Date) {
+    return date.toLocaleTimeString('en-GB', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false,
+    });
+}
 
 export default function HeroSection() {
-    const heroProduct = products[0];
+    const [lumeMode, setLumeMode] = useState(false);
+    const [loupeActive, setLoupeActive] = useState(false);
+    const [tilt, setTilt] = useState({ x: 0, y: 0 });
+    const [loupePos, setLoupePos] = useState({ x: 50, y: 50, visible: false });
+    const [liveClock, setLiveClock] = useState('--:--:--');
+    const stageRef = useRef<HTMLDivElement>(null);
+    const audio = useEscapementAudio();
+
+    useEffect(() => {
+        const update = () => setLiveClock(formatLiveClock(new Date()));
+        update();
+        const id = window.setInterval(update, 1000);
+        return () => window.clearInterval(id);
+    }, []);
+
+    const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+        const rect = stageRef.current?.getBoundingClientRect();
+        if (!rect) return;
+        const px = (e.clientX - rect.left) / rect.width;
+        const py = (e.clientY - rect.top) / rect.height;
+        setTilt({ x: (0.5 - py) * 14, y: (px - 0.5) * 14 });
+        setLoupePos({ x: px * 100, y: py * 100, visible: true });
+    };
+
+    const handlePointerLeave = () => {
+        setTilt({ x: 0, y: 0 });
+        setLoupePos((prev) => ({ ...prev, visible: false }));
+    };
 
     return (
-        <section className="relative min-h-[92vh] flex items-center bg-luxury-cream border-b border-luxury-beige">
-            <div className="max-w-screen-xl mx-auto px-6 lg:px-12 w-full pt-28 pb-16">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+        <section
+            className="relative min-h-screen flex items-center overflow-hidden transition-colors duration-700"
+            style={{
+                background: lumeMode
+                    ? 'radial-gradient(circle at 68% 48%, #0a1f1c 0%, #05080b 48%, #020304 100%)'
+                    : 'radial-gradient(circle at 68% 48%, #151e28 0%, #0b1016 52%, #06090d 100%)',
+            }}
+        >
+            {/* Fine radial tick backdrop behind the dial */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-[8%] top-1/2 -translate-y-1/2 w-[720px] h-[720px] rounded-full border border-luxury-gold/10 hidden lg:block"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute right-[12%] top-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full border border-dashed border-luxury-gold/10 hidden lg:block"
+            />
+
+            <div className="relative max-w-screen-xl mx-auto px-6 lg:px-12 w-full pt-24 pb-16">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-6 items-center">
+                    {/* Left editorial column */}
                     <motion.div
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-                        className="lg:col-span-6 space-y-8"
+                        className="lg:col-span-6 space-y-7 z-10"
                     >
-                        <div className="flex items-center gap-4">
-                            <div className="w-10 h-px bg-luxury-gold-dark" />
-                            <span className="font-sans text-[10px] tracking-[0.4em] uppercase text-luxury-gold-dark font-medium">
-                                Haute Horlogerie · Genève
+                        <div className="flex items-center gap-3.5">
+                            <span
+                                className={`w-2 h-2 rounded-full ${
+                                    lumeMode ? 'bg-[#64f2d6] shadow-[0_0_10px_#64f2d6]' : 'bg-luxury-gold'
+                                }`}
+                            />
+                            <span className="font-mono text-[11px] tracking-[0.28em] uppercase text-luxury-cream/70">
+                                {liveClock} · 28,800 vph
                             </span>
                         </div>
 
-                        <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl text-luxury-navy leading-[1.04] tracking-tight font-light">
-                            Timeless
+                        <h1 className="font-serif text-5xl sm:text-6xl lg:text-7xl text-luxury-cream leading-[1.03] tracking-tight font-light">
+                            Mechanical
                             <br />
-                            <span className="italic">Elegance</span>
+                            <span className={lumeMode ? 'italic text-[#64f2d6]' : 'italic text-luxury-gold'}>
+                                Mastery
+                            </span>
                         </h1>
 
-                        <p className="font-sans text-base lg:text-lg text-luxury-taupe leading-relaxed max-w-lg">
-                            Small-batch Swiss watches assembled by hand in Geneva. Every reference pairs an in-house calibre with enduring, restrained proportion.
+                        <p className="font-sans text-base lg:text-lg text-luxury-cream/65 leading-relaxed max-w-lg">
+                            An interactive horology study. Inspect a live-ticking flying tourbillon with synthesized escapement audio, pull apart all six movement layers, or engrave your own bespoke reference.
                         </p>
 
-                        <div className="flex flex-col sm:flex-row gap-4 pt-2">
+                        {/* Interactive instrument controls */}
+                        <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                            <button
+                                type="button"
+                                onClick={() => setLumeMode((v) => !v)}
+                                aria-pressed={lumeMode}
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                    lumeMode
+                                        ? 'border-[#64f2d6] bg-[#64f2d6]/15 text-[#64f2d6]'
+                                        : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
+                                }`}
+                            >
+                                {lumeMode ? <Sun size={14} /> : <Moon size={14} />}
+                                {lumeMode ? 'Daylight' : 'Night Lume'}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={audio.toggle}
+                                aria-pressed={audio.enabled}
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                    audio.enabled
+                                        ? 'border-luxury-gold bg-luxury-gold/15 text-luxury-gold'
+                                        : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
+                                }`}
+                            >
+                                {audio.enabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
+                                {audio.enabled ? 'Calibre On' : 'Hear Calibre'}
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={() => setLoupeActive((v) => !v)}
+                                aria-pressed={loupeActive}
+                                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-sans text-[11px] tracking-[0.18em] uppercase border transition-all ${
+                                    loupeActive
+                                        ? 'border-luxury-gold bg-luxury-gold/15 text-luxury-gold'
+                                        : 'border-luxury-cream/20 text-luxury-cream/80 hover:border-luxury-gold hover:text-luxury-gold'
+                                }`}
+                            >
+                                <Eye size={14} />
+                                {loupeActive ? 'Loupe On' : 'Loupe'}
+                            </button>
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row gap-3.5 pt-3">
+                            <a
+                                href="#calibre"
+                                className="inline-flex items-center justify-center px-8 py-4 bg-luxury-gold text-luxury-navy font-sans text-xs tracking-[0.22em] uppercase rounded-full hover:bg-luxury-cream transition-colors font-medium"
+                            >
+                                Deconstruct Calibre
+                            </a>
                             <Link
                                 href="/shop"
-                                className="inline-flex items-center justify-center px-8 py-4 bg-luxury-navy text-luxury-cream font-sans text-xs tracking-[0.22em] uppercase rounded-full hover:bg-luxury-charcoal transition-colors font-medium"
+                                className="inline-flex items-center justify-center px-8 py-4 bg-transparent text-luxury-cream font-sans text-xs tracking-[0.22em] uppercase rounded-full hover:bg-white/10 transition-colors border border-luxury-cream/25 hover:border-luxury-gold"
                             >
                                 Explore Collection
                             </Link>
-                            <Link
-                                href="/shop?category=limited"
-                                className="inline-flex items-center justify-center px-8 py-4 bg-transparent text-luxury-navy font-sans text-xs tracking-[0.22em] uppercase rounded-full hover:bg-luxury-navy/5 transition-colors border border-luxury-navy/30 hover:border-luxury-navy"
-                            >
-                                Limited Editions
-                            </Link>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-6 pt-8 border-t border-luxury-beige max-w-md">
-                            {[
-                                { value: String(products.length), label: 'References' },
-                                { value: '500+', label: 'Collectors' },
-                                { value: '4.9', label: 'Avg. Rating' },
-                            ].map(({ value, label }) => (
-                                <div key={label}>
-                                    <p className="font-serif text-3xl text-luxury-navy">{value}</p>
-                                    <p className="font-sans text-[10px] text-luxury-taupe tracking-[0.2em] uppercase mt-1">
-                                        {label}
-                                    </p>
-                                </div>
-                            ))}
                         </div>
                     </motion.div>
 
-                    <motion.div
-                        initial={{ opacity: 0, scale: 0.98 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ delay: 0.15, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                        className="lg:col-span-6"
-                    >
-                        <Link
-                            href={`/product/${heroProduct.id}`}
-                            className="group block relative aspect-[4/5] max-w-[520px] lg:ml-auto rounded-2xl overflow-hidden border border-luxury-beige shadow-luxury-lg bg-luxury-navy"
+                    {/* Right live interactive mechanical watch */}
+                    <div className="lg:col-span-6 flex flex-col items-center justify-center">
+                        <div
+                            ref={stageRef}
+                            onPointerMove={handlePointerMove}
+                            onPointerLeave={handlePointerLeave}
+                            className={`relative perspective-1400 select-none ${
+                                loupeActive ? 'cursor-none' : 'cursor-grab'
+                            }`}
                         >
-                            <Image
-                                src={heroProduct.images[0]}
-                                alt={heroProduct.name}
-                                fill
-                                priority
-                                className="object-cover transition-transform duration-700 group-hover:scale-105"
-                                sizes="(max-width: 1024px) 100vw, 520px"
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-luxury-navy/75 via-luxury-navy/10 to-transparent" />
-                            <div className="absolute inset-x-0 bottom-0 p-7 flex items-end justify-between gap-4">
-                                <div>
-                                    <p className="font-sans text-[10px] tracking-[0.3em] uppercase text-luxury-gold mb-1.5">
-                                        Signature Piece
-                                    </p>
-                                    <p className="font-serif text-2xl lg:text-3xl text-luxury-cream">
-                                        {heroProduct.name}
-                                    </p>
-                                    <p className="font-sans text-xs text-luxury-cream/75 mt-1">
-                                        {heroProduct.specifications.caseMaterial} · {heroProduct.specifications.caseSize}
-                                    </p>
-                                </div>
-                                <p className="font-sans text-sm text-luxury-cream shrink-0">
-                                    {formatPrice(heroProduct.price)}
-                                </p>
+                            <div
+                                className="transition-transform duration-200 ease-out"
+                                style={{
+                                    transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`,
+                                }}
+                            >
+                                <LiveWatchDial
+                                    lumeMode={lumeMode}
+                                    complication="tourbillon"
+                                    size={340}
+                                    className="w-[290px] sm:w-[340px] lg:w-[380px] h-auto"
+                                />
                             </div>
-                        </Link>
-                    </motion.div>
+
+                            {/* Optical Watchmaker's Loupe overlay */}
+                            {loupeActive && loupePos.visible && (
+                                <div
+                                    aria-hidden="true"
+                                    className="pointer-events-none hidden sm:block absolute w-40 h-40 rounded-full overflow-hidden border-2 border-luxury-gold shadow-[0_12px_40px_rgba(0,0,0,0.75)] -translate-x-1/2 -translate-y-1/2 bg-[#070a0f]"
+                                    style={{ left: `${loupePos.x}%`, top: `${loupePos.y}%` }}
+                                >
+                                    <div
+                                        className="absolute inset-0 flex items-center justify-center"
+                                        style={{
+                                            transform: `scale(1.9) translate(${(50 - loupePos.x) * 0.55}%, ${(50 - loupePos.y) * 0.55}%)`,
+                                        }}
+                                    >
+                                        <LiveWatchDial
+                                            lumeMode={lumeMode}
+                                            complication="tourbillon"
+                                            size={340}
+                                            className="w-[340px] lg:w-[380px] h-auto"
+                                        />
+                                    </div>
+                                    <div className="absolute inset-0 rounded-full ring-1 ring-inset ring-white/25" />
+                                </div>
+                            )}
+                        </div>
+
+                        <p className="mt-2 font-mono text-[10px] tracking-[0.26em] uppercase text-luxury-cream/40">
+                            {loupeActive
+                                ? 'Move cursor over dial to magnify'
+                                : 'Calibre CC-T01 · Live local time'}
+                        </p>
+                    </div>
                 </div>
             </div>
 
             <a
-                href="#featured"
-                aria-label="Scroll to featured collection"
-                className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 text-luxury-taupe hover:text-luxury-navy transition-colors"
+                href="#calibre"
+                aria-label="Scroll to Calibre Lab"
+                className="hidden lg:flex absolute bottom-6 left-1/2 -translate-x-1/2 text-luxury-cream/40 hover:text-luxury-gold transition-colors"
             >
-                <ChevronDown size={20} />
+                <ArrowDown size={20} />
             </a>
         </section>
     );
